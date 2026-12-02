@@ -1,6 +1,10 @@
 """Nettoyage, regroupement des codes CIM-9, encodage des variables et définition de la cible (readmitted == "<30")."""
 
 import pandas as pd
+import numpy as np
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler, OrdinalEncoder, FunctionTransformer
+from sklearn.pipeline import Pipeline
 
 # --------------------------------------------------------------------------
 # Constantes 
@@ -41,6 +45,16 @@ ADMISSION_SOURCE = {
 
 SPECIALITES = ["InternalMedicine", "Cardiology", "Family/GeneralPractice", "Emergency/Trauma"]
 
+
+# Comptages très asymétriques (beaucoup de 0, quelques valeurs extrêmes) : log1p avant standardisation
+COLS_COMPTAGES = ["number_outpatient", "number_emergency", "number_inpatient"]
+
+# Variables binaires 
+BINAIRES = {
+    "gender": ["Female", "Male"],
+    "change": ["No", "Ch"],
+    "diabetesMed": ["No", "Yes"],
+}
 
 # --------------------------------------------------------------------------
 # Fonctions de regroupement
@@ -130,3 +144,23 @@ def preprocess(raw: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series, pd.Series]:
     df["medical_specialty"] = df["medical_specialty"].map(groupe_specialite)
 
     return df, y, groups
+
+
+def build_preprocessor(X: pd.DataFrame) -> ColumnTransformer:
+    """Encodage des variables."""
+
+    cols_num = X.select_dtypes("number").columns
+    cols_autres_num = [c for c in cols_num if c not in COLS_COMPTAGES]
+    cols_onehot = [c for c in X.columns if c not in cols_num and c not in BINAIRES]
+
+    comptages = Pipeline([
+        ("log1p", FunctionTransformer(np.log1p, feature_names_out="one-to-one")),
+        ("scale", StandardScaler()),
+    ])
+
+    return ColumnTransformer([
+        ("comptages", comptages, COLS_COMPTAGES),
+        ("num", StandardScaler(), cols_autres_num),
+        ("bin", OrdinalEncoder(categories=list(BINAIRES.values())), list(BINAIRES)),
+        ("cat", OneHotEncoder(handle_unknown="infrequent_if_exist",  min_frequency=50, drop="first", sparse_output = False), cols_onehot),
+    ])

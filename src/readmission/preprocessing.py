@@ -1,4 +1,4 @@
-"""Nettoyage, regroupement des codes CIM-9, encodage des variables et définition de la cible (readmitted == "<30")."""
+"""Nettoyage des données, regroupement des modalités et encodage des variables."""
 
 import pandas as pd
 import numpy as np
@@ -61,12 +61,36 @@ BINAIRES = {
 # --------------------------------------------------------------------------
 
 def regrouper(serie: pd.Series, table: dict) -> pd.Series:
-    """Applique la table ; garde "Missing" ; tout code absent de la table devient "Other"."""
+    """Regroupe les codes d'une variable selon une table de correspondance.
+
+    Parameters
+    ----------
+    serie : pd.Series
+        Codes à regrouper.
+    table : dict
+        Correspondance entre code et groupe.
+
+    Returns
+    -------
+    pd.Series
+        Groupes. "Missing" est conservé et un code absent de la table devient "Other".
+    """
     return serie.map(lambda c: "Missing" if c == "Missing" else table.get(c, "Other"))
 
 
 def groupe_cim9(code: str) -> str:
-    """Regroupe un code CIM-9 en grande famille de diagnostics ."""
+    """Regroupe un code CIM-9 en grande famille de diagnostics.
+
+    Parameters
+    ----------
+    code : str
+        Code CIM-9, ou "Missing".
+
+    Returns
+    -------
+    str
+        Famille de diagnostics (Circulatory, Respiratory, Diabetes, etc.).
+    """
     if code == "Missing":
         return "Missing"
     if code.startswith(("V", "E")):
@@ -92,7 +116,18 @@ def groupe_cim9(code: str) -> str:
 
 
 def groupe_specialite(s: str) -> str:
-    """Regroupement par sens médical"""
+    """Regroupe une spécialité médicale.
+
+    Parameters
+    ----------
+    s : str
+        Spécialité du médecin admettant.
+
+    Returns
+    -------
+    str
+        La spécialité si elle est fréquente, "Surgery" pour les chirurgies, "Other" sinon.
+    """
     if s == "Missing":
         return "Missing"
     if "Surg" in s:
@@ -107,7 +142,28 @@ def groupe_specialite(s: str) -> str:
 # --------------------------------------------------------------------------
 
 def preprocess(raw: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series, pd.Series]:
-    
+    """Nettoie les données brutes et définit la cible.
+
+    Parameters
+    ----------
+    raw : pd.DataFrame
+        Données renvoyées par ``load``.
+
+    Returns
+    -------
+    X : pd.DataFrame
+        Variables explicatives nettoyées.
+    y : pd.Series
+        Cible readmitted_30d, égale à 1 si le patient est réhospitalisé à moins de 30 jours.
+    groups : pd.Series
+        Identifiant du patient de chaque séjour.
+
+    Notes
+    -----
+    Les séjours terminés par un décès ou une sortie en soins palliatifs sont retirés.
+    Les médicaments rares sont regroupés dans la variable autre_med_rare.
+    """
+
     df = raw.copy()
 
     # 1. Suppression des lignes
@@ -160,7 +216,19 @@ def transformation_comptages() -> Pipeline:
     ])
 
 def build_preprocessor(X: pd.DataFrame) -> ColumnTransformer:
-    """Encodage des variables."""
+    """Encodage des variables pour la logistique, la LDA, les k-PPV et la forêt.
+
+    Parameters
+    ----------
+    X : pd.DataFrame
+        Données après ``preprocess``.
+
+    Returns
+    -------
+    ColumnTransformer
+        Comptages en log(1 + x) puis standardisés, autres numériques standardisées,
+        binaires codées 0/1 et catégorielles en one-hot.
+    """
 
     cols_num = X.select_dtypes("number").columns
     cols_autres_num = [c for c in cols_num if c not in COLS_COMPTAGES]
@@ -174,7 +242,20 @@ def build_preprocessor(X: pd.DataFrame) -> ColumnTransformer:
     ])
 
 def colonnes_bayes_naif(X: pd.DataFrame) -> tuple[list[str], list[str]]:
-    """Sépare les colonnes en numériques (loi gaussienne) et catégorielles (loi catégorielle)."""
+    """Sépare les colonnes pour le Bayes naïf.
+
+    Parameters
+    ----------
+    X : pd.DataFrame
+        Données après ``preprocess``.
+
+    Returns
+    -------
+    cols_num : list of str
+        Colonnes numériques, modélisées par une loi gaussienne.
+    cols_cat : list of str
+        Autres colonnes, modélisées par une loi catégorielle (autre_med_rare comprise).
+    """
     
     cols_num = X.select_dtypes("number").columns.tolist()
     cols_num.remove("autre_med_rare")
@@ -183,7 +264,19 @@ def colonnes_bayes_naif(X: pd.DataFrame) -> tuple[list[str], list[str]]:
 
 
 def build_preprocessor_nb(X: pd.DataFrame) -> ColumnTransformer:
-    """Encodage des variables pour le Bayes naïf."""
+    """Encodage des variables pour le Bayes naïf.
+
+    Parameters
+    ----------
+    X : pd.DataFrame
+        Données après ``preprocess``.
+
+    Returns
+    -------
+    ColumnTransformer
+        Colonnes numériques transformées en premier, puis catégorielles codées par des entiers.
+        Une modalité inconnue reçoit un code réservé.
+    """
    
     cols_num, cols_cat = colonnes_bayes_naif(X)
     cols_autres_num = [col for col in cols_num if col not in COLS_COMPTAGES]

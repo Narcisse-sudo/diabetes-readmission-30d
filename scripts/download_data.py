@@ -1,7 +1,11 @@
-"""Télécharge le jeu UCI dans data/raw et vérifie son empreinte md5.
+"""Téléchargement du jeu UCI Diabetes 130-US et vérification de son empreinte md5.
 
-Exemple : python scripts/download_data.py
-          python scripts/download_data.py --force   # retélécharge même si présent
+Usage
+-----
+    uv run python scripts/download_data.py
+    uv run python scripts/download_data.py --force
+
+Sorties : diabetic_data.csv et IDS_mapping.csv dans data/raw/.
 """
 
 import argparse

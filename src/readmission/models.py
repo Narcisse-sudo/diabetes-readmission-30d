@@ -1,11 +1,4 @@
-"""Modèles : 
-        Bayes naïf, 
-        LDA, 
-        k plus proches voisins, 
-        logistique, 
-        gradient boosting, 
-        forêts aléatoires.
-"""
+"""Construction des modèles et des règles de référence."""
 
 import pandas as pd
 import numpy as np
@@ -34,24 +27,39 @@ from sklearn.neighbors import KNeighborsClassifier
 # Références
 # --------------------------------------------------------------------------
 def classe_majoritaire() -> DummyClassifier:
-    """Classe majoritaire toujours prédite"""
+    """Référence qui prédit toujours la classe majoritaire.
+
+    Returns
+    -------
+    DummyClassifier
+        Probabilité prédite égale à la proportion de réhospitalisés en apprentissage.
+    """
     return DummyClassifier(strategy="prior")
 
 class RegleMetier(ClassifierMixin, BaseEstimator):
-    """Règle métier : à risque si au moins une hospitalisation l'année précédente (number_inpatient >= 1)."""
+    """Règle métier : alerte si le patient a été hospitalisé l'année précédente.
+
+    Parameters
+    ----------
+    seuil : int, default=1
+        Nombre minimal d'hospitalisations (number_inpatient) qui déclenche l'alerte.
+    """
 
     def __init__(self, seuil: int = 1):
         self.seuil = seuil
 
-    def fit(self, X: pd.DataFrame, y=None):   
+    def fit(self, X: pd.DataFrame, y=None):
+        """Aucun paramètre à estimer. Renvoie l'estimateur."""
         self.classes_ = np.array([0, 1])
         return self
 
     def predict_proba(self, X: pd.DataFrame) -> np.array:
+       """Probabilité 1 si la règle alerte, 0 sinon."""
        p = (X["number_inpatient"] >= self.seuil).to_numpy(dtype=float)
        return np.column_stack((1-p, p))
 
     def predict(self, X: pd.DataFrame) -> np.array:
+        """Décision de la règle (0 ou 1)."""
         return (self.predict_proba(X)[:, 1] >=0.5).astype(int)
 
 
@@ -71,12 +79,28 @@ def logistique(X: pd.DataFrame,
                n_variables: int | None = None,
                cout_selection: float = 10) -> Pipeline:
 
-    """Régression logistique pénalisée : l1_ratio = 0 -> ridge, 1 -> lasso, entre les deux -> elastic-net.
+    """Régression logistique pénalisée.
 
-    n_variables    : si donné, sélection forward (SequentialFeatureSelector) de n_variables colonnes encodées,
-                     ajustée dans la pipeline, donc refaite dans chaque pli de la validation croisée.
-    cout_selection : c utilisé par la sélection forward : chaque colonne est ajoutée si elle fait le plus
-                     baisser le risque sous ce coût (règle de Bayes, seuil 1 / (1 + c)).
+    Parameters
+    ----------
+    X : pd.DataFrame
+        Données après ``preprocess``.
+    C : float, default=1.0
+        Inverse de la force de pénalisation.
+    l1_ratio : float, default=1.0
+        0 pour ridge, 1 pour lasso, une valeur intermédiaire pour elastic-net.
+    class_weight : dict, "balanced" ou None, default=None
+        Poids des classes.
+    n_variables : int ou None, default=None
+        Si donné, sélection pas à pas ascendante de n_variables colonnes encodées.
+        Elle est refaite dans chaque pli de la validation croisée.
+    cout_selection : float, default=10
+        Coût c utilisé par la sélection pas à pas.
+
+    Returns
+    -------
+    Pipeline
+        Encodage ``build_preprocessor``, sélection éventuelle, puis ``LogisticRegression``.
     """
 
     solver = "lbfgs" if l1_ratio == 0 else "saga"
@@ -108,7 +132,26 @@ def random_forest(X: pd.DataFrame,
                     max_features="sqrt", 
                     class_weight=None) -> Pipeline:
     
-    """Forêt aléatoire."""
+    """Forêt aléatoire.
+
+    Parameters
+    ----------
+    X : pd.DataFrame
+        Données après ``preprocess``.
+    n_estimators : int, default=300
+        Nombre d'arbres.
+    min_samples_leaf : int, default=20
+        Nombre minimal de séjours par feuille.
+    max_features : "sqrt" ou float, default="sqrt"
+        Part des variables tirées à chaque coupure.
+    class_weight : dict, "balanced" ou None, default=None
+        Poids des classes.
+
+    Returns
+    -------
+    Pipeline
+        Encodage ``build_preprocessor``, puis ``RandomForestClassifier``.
+    """
     
     return Pipeline([
         ("prep", build_preprocessor(X)),
@@ -135,9 +178,36 @@ def gradient_boosting(X: pd.DataFrame,
                       max_features: float = 1.0,
                       class_weight = None) -> Pipeline:
 
-    """Gradient boosting avec catégories natives : chaque variable catégorielle est codée par un entier
-    (OrdinalEncoder) et l'arbre coupe directement sur des groupes de catégories, sans one-hot.
-    Le nombre d'arbres est fixé par arrêt précoce ."""
+    """Gradient boosting d'arbres avec catégories natives.
+
+    Parameters
+    ----------
+    X : pd.DataFrame
+        Données après ``preprocess``.
+    learning_rate : float, default=0.05
+        Pas d'apprentissage.
+    max_iter : int, default=1000
+        Nombre maximal d'arbres. L'arrêt précoce fixe le nombre réel.
+    max_leaf_nodes : int, default=31
+        Nombre maximal de feuilles par arbre.
+    min_samples_leaf : int, default=100
+        Nombre minimal de séjours par feuille.
+    l2_regularization : float, default=1.0
+        Pénalité L2 sur les valeurs des feuilles.
+    max_features : float, default=1.0
+        Part des variables tirées à chaque coupure.
+    class_weight : dict, "balanced" ou None, default=None
+        Poids des classes.
+
+    Returns
+    -------
+    Pipeline
+        Codage des catégories par des entiers, puis ``HistGradientBoostingClassifier``.
+
+    Notes
+    -----
+    Les arbres coupent directement sur des groupes de modalités, sans one-hot.
+    """
 
     cols_cat = [c for c in X.columns if c not in X.select_dtypes("number").columns]
     cols_num = [c for c in X.columns if c not in cols_cat]
@@ -232,7 +302,22 @@ class BayesNaifMixte(ClassifierMixin, BaseEstimator):
 
 
 def bayes_naif(X: pd.DataFrame, var_smoothing: float = 1e-9, alpha: float = 1.0) -> Pipeline:
-    """Construit le Bayes naïf mixte, avec des probabilités recalibrées."""
+    """Bayes naïf mixte avec probabilités recalibrées.
+
+    Parameters
+    ----------
+    X : pd.DataFrame
+        Données après ``preprocess``.
+    var_smoothing : float, default=1e-9
+        Lissage des variances de la partie gaussienne.
+    alpha : float, default=1.0
+        Lissage de Laplace de la partie catégorielle.
+
+    Returns
+    -------
+    Pipeline
+        Encodage ``build_preprocessor_nb``, puis ``BayesNaifMixte`` recalibré par régression isotone.
+    """
     cols_num, cols_cat = colonnes_bayes_naif(X)
     n_modalites = X[cols_cat].nunique().max() + 1   # + 1 : le code réservé aux modalités inconnues
 
@@ -290,7 +375,7 @@ def knn(X: pd.DataFrame, n_neighbors: int = 201, weights: str = "uniform") -> Pi
     X : pd.DataFrame
         Données d'apprentissage après ``preprocess``.
     n_neighbors : int, default=201
-        Nombre de voisins k. Petit k : variance forte ; grand k : biais fort.
+        Nombre de voisins k. Un petit k donne une variance forte, un grand k un biais fort.
     weights : {"uniform", "distance"}, default="uniform"
         Poids des voisins dans le vote : identiques, ou inversement proportionnels à la distance.
 
@@ -303,7 +388,7 @@ def knn(X: pd.DataFrame, n_neighbors: int = 201, weights: str = "uniform") -> Pi
     -----
     La probabilité estimée est la proportion de réhospitalisés parmi les k voisins.
     La distance est euclidienne, sur des variables numériques standardisées par
-    ``build_preprocessor`` .
+    ``build_preprocessor``.
     """
     return Pipeline([
         ("prep", build_preprocessor(X)),

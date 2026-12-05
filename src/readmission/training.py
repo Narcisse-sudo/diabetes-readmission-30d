@@ -1,5 +1,7 @@
 
 
+"""Réglage des hyperparamètres par validation croisée groupée et enregistrement des résultats."""
+
 import warnings
 
 import joblib
@@ -60,7 +62,7 @@ def grille_random_forest(rapide: bool = False) -> dict:
 
 def grille_gradient_boosting(rapide: bool = False) -> dict:
     """Gradient boosting : taille des arbres, taille des feuilles, pénalité L2 et
-    part des variables tirées à chaque coupure. Grille orientés vers des arbres
+    part des variables tirées à chaque coupure. Grille orientée vers des arbres
     plus petits et plus pénalisés pour limiter le surapprentissage.
     """
     if rapide:
@@ -95,7 +97,7 @@ def grille_lda(rapide: bool = False) -> dict:
     return {"clf__shrinkage": [None, "auto", 0.1, 0.5]}
 
 def grille_knn(rapide: bool = False) -> dict:
-    """k plus proches voisins : nombre de voisins k """
+    """k plus proches voisins : nombre de voisins k."""
     if rapide:
         return {"clf__n_neighbors": [401]}
     return {"clf__n_neighbors": [101, 201, 401, 801]}
@@ -116,7 +118,17 @@ MODELES = {
 # --------------------------------------------------------------------------
 
 def donnees_apprentissage():
-    
+    """Relit les données pré-traitées et renvoie la partie apprentissage.
+
+    Returns
+    -------
+    X_train : pd.DataFrame
+        Variables explicatives.
+    y_train : pd.Series
+        Cible.
+    groups_train : pd.Series
+        Identifiant du patient de chaque séjour.
+    """
     df = pd.read_csv(PROCESSED, keep_default_na=False)
     y, groups = df["readmitted_30d"], df["patient_nbr"]
     X = df.drop(columns=["readmitted_30d", "patient_nbr"])
@@ -135,7 +147,32 @@ def fit_model(nom: str = "logistique",
               enregistrer: bool = True,
               n_jobs: int = 1,
               un_ecart_type: bool = False) -> dict:
-   
+    """Règle un modèle par validation croisée groupée et enregistre les résultats.
+
+    Parameters
+    ----------
+    nom : str, default="logistique"
+        Clé du dictionnaire ``MODELES``.
+    c : float, default=10
+        Coût d'un faux négatif. Un faux positif coûte 1.
+    grille : dict, list of dict ou None, default=None
+        Grille d'hyperparamètres. Si None, grille par défaut du modèle.
+    rapide : bool, default=False
+        Utilise la grille réduite.
+    enregistrer : bool, default=True
+        Enregistre les tableaux et le modèle dans results/models/<nom>/.
+    n_jobs : int, default=1
+        Nombre de cœurs utilisés par ``GridSearchCV``.
+    un_ecart_type : bool, default=False
+        Choisit le réglage par la règle d'un écart-type plutôt que par le plus petit risque.
+
+    Returns
+    -------
+    dict
+        ``gs`` (GridSearchCV ajusté), ``grille_cv`` (mesures de chaque réglage),
+        ``resultats`` (mesures du réglage retenu), ``risques`` (risque hors-pli selon c)
+        et ``proba`` (probabilités hors-pli sur l'apprentissage).
+    """
     construire, grille_defaut = MODELES[nom]
     if grille is None:
         grille = grille_defaut(rapide)

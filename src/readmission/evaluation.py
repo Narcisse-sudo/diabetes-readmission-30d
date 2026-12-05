@@ -1,8 +1,7 @@
-"""Évaluation sous un coût asymétrique.
+"""Mesures d'évaluation sous un coût asymétrique.
 
-Un faux négatif coûte c fois un faux positif. La règle de Bayes décide « réhospitalisé »
-dès que P(Y = 1 | X = x) > 1 / (1 + c) : le seuil se déduit du coût, il n'est pas cherché.
-Le risque est le coût moyen des décisions ; il sert à régler les hyperparamètres.
+Un faux négatif coûte c et un faux positif coûte 1. La règle de Bayes alerte dès que
+P(Y = 1 | X = x) > 1 / (1 + c). Le risque est le coût moyen des décisions par séjour.
 """
 
 
@@ -14,7 +13,22 @@ RAPPORTS_COUT = [1, 5, 10, 20]
 
 
 def cout_moyen(y_true, y_pred, c: float) -> float:
-    """Risque empirique sous le coût asymétrique : (c x faux négatifs + faux positifs) / n."""
+    """Coût moyen des décisions sous le coût asymétrique.
+
+    Parameters
+    ----------
+    y_true : array-like
+        Réalité (0 ou 1).
+    y_pred : array-like
+        Décision (0 ou 1).
+    c : float
+        Coût d'un faux négatif. Un faux positif coûte 1.
+
+    Returns
+    -------
+    float
+        (c x faux négatifs + faux positifs) / n.
+    """
     y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
     fn = np.sum((y_true == 1) & (y_pred == 0))
     fp = np.sum((y_true == 0) & (y_pred == 1))
@@ -22,27 +36,77 @@ def cout_moyen(y_true, y_pred, c: float) -> float:
 
 
 def seuil_bayes(c: float) -> float:
-    """Seuil de la règle de Bayes : décider 1 dès que P(Y = 1 | x) > 1 / (1 + c)."""
+    """Seuil de la règle de Bayes.
+
+    Parameters
+    ----------
+    c : float
+        Coût d'un faux négatif.
+
+    Returns
+    -------
+    float
+        1 / (1 + c). On alerte dès que P(Y = 1 | x) dépasse ce seuil.
+    """
     return 1 / (1 + c)
 
 
 def risque(y_true, proba, c: float) -> float:
-    """Coût moyen des décisions prises avec la règle de Bayes (seuil 1 / (1 + c))."""
+    """Risque des décisions prises par la règle de Bayes.
+
+    Parameters
+    ----------
+    y_true : array-like
+        Réalité (0 ou 1).
+    proba : array-like
+        Probabilité estimée de réhospitalisation.
+    c : float
+        Coût d'un faux négatif.
+
+    Returns
+    -------
+    float
+        Coût moyen quand on alerte dès que la probabilité dépasse 1 / (1 + c).
+    """
     decision = (np.asarray(proba) > seuil_bayes(c)).astype(int)
     return cout_moyen(y_true, decision, c)      
     
 
 
 def scorer_cout(c: float):
-    """Scorer scikit-learn du risque sous le coût c (à minimiser), pour GridSearchCV."""
+    """Scorer scikit-learn du risque, pour ``GridSearchCV``.
+
+    Parameters
+    ----------
+    c : float
+        Coût d'un faux négatif.
+
+    Returns
+    -------
+    callable
+        Scorer qui renvoie l'opposé du risque, à maximiser.
+    """
     return make_scorer(score_func=risque, greater_is_better=False, response_method="predict_proba", c=c)
 
 def regle_un_ecart_type(cv_results: dict) -> int:
-    """Règle d'un écart-type pour GridSearchCV .
+    """Choix du réglage par la règle d'un écart-type, à passer à ``refit`` de ``GridSearchCV``.
 
-    Les réglages dont le risque en validation est à moins d'une erreur standard du meilleur
-    sont jugés équivalents. Parmi eux, on garde celui dont l'écart entre risque en validation
-    et risque en apprentissage est le plus petit, c'est-à-dire celui qui sur-apprend le moins.
+    Parameters
+    ----------
+    cv_results : dict
+        Attribut ``cv_results_`` de ``GridSearchCV``, avec le score « risque »
+        en validation et en apprentissage.
+
+    Returns
+    -------
+    int
+        Indice du réglage retenu.
+
+    Notes
+    -----
+    Les réglages dont le risque en validation est à moins d'une erreur standard du
+    meilleur sont jugés équivalents. Parmi eux, on garde celui dont l'écart entre le
+    risque en validation et le risque en apprentissage est le plus petit.
     """
     risque_cv = -np.asarray(cv_results["mean_test_risque"])
     risque_train = -np.asarray(cv_results["mean_train_risque"])

@@ -1,0 +1,2 @@
+modele,c,meilleurs_parametres,risque_cv,risque_train,accuracy,roc_auc,average_precision,brier,accuracy_train,roc_auc_train,average_precision_train,brier_train
+lda,10,{'clf__shrinkage': 0.1},0.770985923908974,0.7665332575001673,0.884901943528695,0.6580413375049563,0.20593527553553131,0.09791631443838059,0.8848737485803302,0.6629430582645853,0.20860244551026708,0.09764633574647404

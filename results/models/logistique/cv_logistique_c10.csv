@@ -1,2 +1,2 @@
-modele,c,meilleurs_parametres,risque_cv,accuracy,roc_auc,average_precision,brier
-logistique,10,"{'clf__C': 0.01, 'clf__l1_ratio': 0.0, 'clf__solver': 'lbfgs'}",0.7647268635622939,0.8860079266786686,0.6586359139980609,0.20485494869895252,-0.09733510924938009
+modele,c,meilleurs_parametres,risque_cv,risque_train,accuracy,roc_auc,average_precision,brier,accuracy_train,roc_auc_train,average_precision_train,brier_train
+logistique,10,"{'clf__C': 0.01, 'clf__l1_ratio': 1.0, 'clf__solver': 'saga'}",0.7692515190028703,0.769232235435889,0.8859702248166815,0.6547356655936803,0.20313160139442193,0.09752960871016207,0.885973450619494,0.6562194651861188,0.20339486233336665,0.09747065331965646

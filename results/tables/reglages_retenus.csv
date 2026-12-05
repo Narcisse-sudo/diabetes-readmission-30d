@@ -1,0 +1,7 @@
+modele,meilleurs_parametres,risque_cv,risque_train,ecart
+bayes_naif,"{'clf__estimator__alpha': 10.0, 'clf__estimator__var_smoothing': 0.001}",0.7785892533139837,0.7715196143426237,0.007069638971359926
+lda,{'clf__shrinkage': 0.1},0.770985923908974,0.7665332575001673,0.004452666408806705
+logistique,"{'clf__C': 0.01, 'clf__l1_ratio': 1.0, 'clf__solver': 'saga'}",0.7692515190028703,0.769232235435889,1.92835669812208e-05
+knn,{'clf__n_neighbors': 801},0.7800723127367636,0.7676203795003901,0.012451933236373502
+random_forest,"{'clf__max_features': 0.3, 'clf__min_samples_leaf': 200}",0.753327722412574,0.700302902530752,0.05302481988182195
+gradient_boosting,"{'clf__l2_regularization': 1.0, 'clf__learning_rate': 0.05, 'clf__max_features': 1.0, 'clf__max_leaf_nodes': 7, 'clf__min_samples_leaf': 200}",0.7522595153626164,0.7306830029008704,0.021576512461745967

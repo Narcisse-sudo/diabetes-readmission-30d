@@ -146,6 +146,19 @@ def preprocess(raw: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series, pd.Series]:
     return df, y, groups
 
 
+def transformation_comptages() -> Pipeline:
+    """Transformation des comptages très asymétriques : log(1 + x), puis standardisation.
+
+    Returns
+    -------
+    Pipeline
+        Étapes ``log1p`` puis ``StandardScaler``.
+    """
+    return Pipeline([
+        ("log1p", FunctionTransformer(np.log1p, feature_names_out="one-to-one")),
+        ("scale", StandardScaler()),
+    ])
+
 def build_preprocessor(X: pd.DataFrame) -> ColumnTransformer:
     """Encodage des variables."""
 
@@ -153,14 +166,32 @@ def build_preprocessor(X: pd.DataFrame) -> ColumnTransformer:
     cols_autres_num = [c for c in cols_num if c not in COLS_COMPTAGES]
     cols_onehot = [c for c in X.columns if c not in cols_num and c not in BINAIRES]
 
-    comptages = Pipeline([
-        ("log1p", FunctionTransformer(np.log1p, feature_names_out="one-to-one")),
-        ("scale", StandardScaler()),
-    ])
-
     return ColumnTransformer([
-        ("comptages", comptages, COLS_COMPTAGES),
+        ("comptages", transformation_comptages(), COLS_COMPTAGES),
         ("num", StandardScaler(), cols_autres_num),
         ("bin", OrdinalEncoder(categories=list(BINAIRES.values())), list(BINAIRES)),
         ("cat", OneHotEncoder(handle_unknown="infrequent_if_exist",  min_frequency=50, drop="first", sparse_output = False), cols_onehot),
+    ])
+
+def colonnes_bayes_naif(X: pd.DataFrame) -> tuple[list[str], list[str]]:
+    """Sépare les colonnes en numériques (loi gaussienne) et catégorielles (loi catégorielle)."""
+    
+    cols_num = X.select_dtypes("number").columns.tolist()
+    cols_num.remove("autre_med_rare")
+    cols_cat = X.drop(columns=cols_num).columns.tolist()
+    return cols_num, cols_cat
+
+
+def build_preprocessor_nb(X: pd.DataFrame) -> ColumnTransformer:
+    """Encodage des variables pour le Bayes naïf."""
+   
+    cols_num, cols_cat = colonnes_bayes_naif(X)
+    cols_autres_num = [col for col in cols_num if col not in COLS_COMPTAGES]
+    code_inconnu = X[cols_cat].nunique().max()
+
+    encodeur = OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=code_inconnu)
+    return ColumnTransformer([
+        ("comptages", transformation_comptages(), COLS_COMPTAGES),
+        ("num", StandardScaler(), cols_autres_num),
+        ("cat", encodeur, cols_cat),
     ])

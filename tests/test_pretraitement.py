@@ -1,6 +1,8 @@
-"""Définition exacte de la cible et séjours retirés par le pré-traitement."""
+"""Cible, séjours retirés, historique du patient et codes d'origine."""
 
-from readmission.preprocessing import CODES_EXCLUS
+import pandas as pd
+
+from readmission.preprocessing import CODES_EXCLUS, COLS_FINES, historique_patient
 
 
 def sejours_gardes(brut):
@@ -31,3 +33,25 @@ def test_identifiants_retires_des_variables(pretraite):
     X, _, _ = pretraite
     for col in ["encounter_id", "patient_nbr", "readmitted"]:
         assert col not in X.columns
+
+
+def test_historique_compte_seulement_les_sejours_anterieurs():
+    sejours = pd.DataFrame({"encounter_id": [30, 10, 20, 40, 50], "patient_nbr": [1, 1, 1, 2, 2]})
+    y = pd.Series([0, 1, 0, 1, 0])
+    historique = historique_patient(sejours, y)
+    assert historique["n_sejours_avant"].tolist() == [2, 0, 1, 0, 1]
+    assert historique["n_rehosp30_avant"].tolist() == [1, 0, 1, 0, 1]
+    assert historique["sejour_prec_rehosp30"].tolist() == [0, -1, 1, -1, 1]
+
+
+def test_historique_ne_depend_pas_des_sejours_futurs():
+    sejours = pd.DataFrame({"encounter_id": [1, 2, 3], "patient_nbr": [7, 7, 7]})
+    avant = historique_patient(sejours, pd.Series([1, 0, 0]))
+    apres = historique_patient(sejours, pd.Series([1, 0, 1]))
+    assert avant.equals(apres)
+
+
+def test_codes_fins_sans_valeur_manquante(pretraite):
+    X, _, _ = pretraite
+    assert X[COLS_FINES].notna().all().all()
+    assert (X["sortie_fine"].str.startswith("sortie_")).all()

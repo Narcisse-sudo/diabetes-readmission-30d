@@ -4,10 +4,9 @@ import pandas as pd
 import numpy as np
 
 from sklearn.preprocessing import OrdinalEncoder
-from readmission.preprocessing import build_preprocessor, build_preprocessor_nb, colonnes_bayes_naif
+from readmission.preprocessing import COLS_FINES, encodeur_cible, build_preprocessor, build_preprocessor_nb, colonnes_bayes_naif
 from readmission.evaluation import scorer_cout
 from readmission.split import SEED
-from readmission.preprocessing import build_preprocessor
 
 from sklearn.feature_selection import SequentialFeatureSelector
 from sklearn.compose import ColumnTransformer
@@ -21,7 +20,7 @@ from sklearn.dummy import DummyClassifier
 from sklearn.naive_bayes import CategoricalNB, GaussianNB
 from sklearn.ensemble import RandomForestClassifier, HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.discriminant_analysis import LinearDiscriminantAnalysis, QuadraticDiscriminantAnalysis
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 from sklearn.neighbors import KNeighborsClassifier
 # --------------------------------------------------------------------------
 # Références
@@ -202,17 +201,20 @@ def gradient_boosting(X: pd.DataFrame,
     Returns
     -------
     Pipeline
-        Codage des catégories par des entiers, puis ``HistGradientBoostingClassifier``.
+        Codage des catégories par des entiers, codes d'origine encodés par la moyenne de la
+        cible, puis ``HistGradientBoostingClassifier``.
 
     Notes
     -----
     Les arbres coupent directement sur des groupes de modalités, sans one-hot.
     """
 
-    cols_cat = [c for c in X.columns if c not in X.select_dtypes("number").columns]
-    cols_num = [c for c in X.columns if c not in cols_cat]
+    cols_fines = [c for c in COLS_FINES if c in X.columns]
+    cols_cat = [c for c in X.columns if c not in X.select_dtypes("number").columns and c not in cols_fines]
+    cols_num = [c for c in X.columns if c not in cols_cat and c not in cols_fines]
     prep = ColumnTransformer([
         ("cat", OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=np.nan), cols_cat),
+        ("fins", encodeur_cible(), cols_fines),
         ("num", "passthrough", cols_num),
     ])
     return Pipeline([

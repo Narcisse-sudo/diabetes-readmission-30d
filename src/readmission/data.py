@@ -15,13 +15,13 @@ URL = (
     "diabetes+130-us+hospitals+for+years+1999-2008.zip"
 )
 
-#Empreinte md5 
+# Empreinte md5 attendue de chaque fichier
 MD5 = {
     "diabetic_data.csv": "502f0cc004e4cf71536ec2e61596e42f",
     "IDS_mapping.csv": "e17b3b3ffa348d0a47a9bb3c92b218b3",
 }
 
-#Dossier de destination data
+# Dossier des données brutes
 RAW_DIR = Path(__file__).parent.parent.parent / "data" / "raw"
 
 
@@ -91,7 +91,7 @@ def download(raw_dir: Path=RAW_DIR, force : bool = False) -> Path:
 
     raw_dir.mkdir(parents=True, exist_ok=True)
     if not force and verify(raw_dir):
-        print(f"Données déja présentes et vérifiées dans {raw_dir}.")
+        print(f"Données déjà présentes et vérifiées dans {raw_dir}.")
         return raw_dir / "diabetic_data.csv"
 
     print(f"Téléchargement de {URL}...")

@@ -25,7 +25,7 @@ SCORING = {"accuracy": "accuracy", "roc_auc": "roc_auc", "average_precision": "a
 
 
 # --------------------------------------------------------------------------
-# Grilles  : une par modèle
+# Grilles, une par modèle
 # --------------------------------------------------------------------------
 
 def grille_logistique(rapide: bool = False) -> list[dict]:
@@ -164,7 +164,8 @@ def fit_model(nom: str = "logistique",
     n_jobs : int, default=1
         Nombre de cœurs utilisés par ``GridSearchCV``.
     un_ecart_type : bool, default=False
-        Choisit le réglage par la règle d'un écart-type plutôt que par le plus petit risque.
+        Si True, le réglage est choisi par la règle d'un écart-type. Si False, c'est celui
+        de plus petit risque.
 
     Returns
     -------

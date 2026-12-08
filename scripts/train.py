@@ -21,7 +21,7 @@ if __name__ == "__main__":
     parser.add_argument("--rapide", action="store_true", help="grille réduite")
     parser.add_argument("--n-jobs", type=int, default=1, help="nombre de cœurs utilisés")
     parser.add_argument("--sans-ecart-type", action="store_true",
-                        help="garder le réglage de plus petit risque au lieu de la règle d'un écart-type")
+                        help="garder le réglage de plus petit risque")
     args = parser.parse_args()
 
     if args.modele == "tous":

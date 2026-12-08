@@ -11,6 +11,8 @@ dependencies = [
     "matplotlib",
     "seaborn",
     "requests",
+    "scipy",
+    "joblib",
 ]
 
 [dependency-groups]

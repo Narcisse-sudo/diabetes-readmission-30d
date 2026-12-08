@@ -37,6 +37,3 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
-
-# Modèles entraînés (recréés par scripts/train.py)
-results/models/**/*.joblib

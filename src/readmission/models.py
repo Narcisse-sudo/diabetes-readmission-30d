@@ -65,12 +65,23 @@ def preparation(X) -> ColumnTransformer:
     ])
 
 
-def regression_logistique(X, C: float = 1.0) -> Pipeline:
-    """Régression logistique pénalisée (L2), classes pondérées pour compenser les 11 % de positifs."""
-    return Pipeline([
-        ("prep", preparation(X)),
-        ("clf", LogisticRegression(C=C, class_weight="balanced", max_iter=2000)),
-    ])
+def regression_logistique(X, C: float = 1.0, penalite: str = "ridge") -> Pipeline:
+    """Régression logistique pénalisée, classes pondérées pour compenser les 11 % de positifs.
+
+    penalite="ridge" : pénalité L2, réduit tous les coefficients sans les annuler
+    penalite="lasso" : pénalité L1, met à zéro les coefficients des variables peu utiles
+    C : inverse de la force de la pénalité (petit C = pénalité forte)
+
+    Depuis scikit-learn 1.8, le type de pénalité se règle avec l1_ratio
+    (0 = L2/Ridge, 1 = L1/Lasso) et non plus avec l'argument penalty.
+    """
+    if penalite == "ridge":
+        clf = LogisticRegression(C=C, l1_ratio=0, class_weight="balanced", max_iter=2000)
+    elif penalite == "lasso":
+        clf = LogisticRegression(C=C, l1_ratio=1, solver="liblinear", class_weight="balanced", max_iter=2000)
+    else:
+        raise ValueError("penalite doit valoir 'ridge' ou 'lasso'")
+    return Pipeline([("prep", preparation(X)), ("clf", clf)])
 
 
 # --------------------------------------------------------------------------

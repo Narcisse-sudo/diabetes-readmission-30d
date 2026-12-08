@@ -1,8 +1,9 @@
-"""Évaluation : rappel, précision, F1, aire sous la courbe précision-rappel, AUC ROC, matrices de confusion."""
+"""Évaluation : accuracy, rappel, précision, F1, aire sous la courbe précision-rappel, AUC ROC, matrices de confusion."""
 
 import numpy as np
 import pandas as pd
 from sklearn.metrics import (
+    accuracy_score,
     average_precision_score,
     confusion_matrix,
     f1_score,
@@ -20,6 +21,7 @@ def scores(y_true, y_pred, y_score=None) -> dict:
     """
     tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
     res = {
+        "accuracy": accuracy_score(y_true, y_pred),
         "rappel": recall_score(y_true, y_pred, zero_division=0),
         "precision": precision_score(y_true, y_pred, zero_division=0),
         "F1": f1_score(y_true, y_pred, zero_division=0),
@@ -38,6 +40,6 @@ def scores(y_true, y_pred, y_score=None) -> dict:
 
 def tableau(resultats: dict[str, dict]) -> pd.DataFrame:
     """Met les scores de plusieurs modèles dans un tableau (une ligne par modèle)."""
-    cols = ["rappel", "precision", "F1", "AUC_PR", "AUC_ROC", "part_predite_positive",
+    cols = ["accuracy", "rappel", "precision", "F1", "AUC_PR", "AUC_ROC", "part_predite_positive",
             "VP", "FP", "FN", "VN"]
     return pd.DataFrame(resultats).T[cols]

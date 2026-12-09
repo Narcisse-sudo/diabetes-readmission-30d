@@ -1,13 +1,14 @@
-"""Évaluation du modèle retenu sur le jeu de test.
+"""Évaluation sur le jeu de test du modèle retenu, la régression logistique.
+
+Le gradient boosting est évalué à côté, comme point de comparaison.
 
 Usage
 -----
     uv run python scripts/evaluate.py
 
-Entrées : data/processed/diabetic_clean.csv et
-results/models/gradient_boosting/gradient_boosting_c10.joblib.
-Sorties : test_risque_selon_c.csv, test_intervalles_confiance.csv et
-test_contre_validation_croisee.csv, dans results/tables/.
+Entrées : data/processed/diabetic_clean.csv et les deux modèles de results/models/.
+Sorties : test_risque_selon_c.csv, test_intervalles_confiance.csv,
+test_contre_validation_croisee.csv, test_alertes.csv et test_courbe_couts.csv, dans results/tables/.
 """
 
 import warnings
@@ -17,14 +18,14 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import brier_score_loss, confusion_matrix, roc_auc_score
 
-from readmission.evaluation import RAPPORTS_COUT, cout_moyen, seuil_bayes
+from readmission.evaluation import RAPPORTS_COUT, cout_moyen, risque, seuil_bayes
 from readmission.split import split_train_test
 from readmission.training import PROCESSED, RESULTS_DIR
 
 warnings.filterwarnings("ignore", message="Found unknown categories", category=UserWarning)
 
 TABLES = RESULTS_DIR / "tables"
-MODELE = RESULTS_DIR / "models" / "gradient_boosting" / "gradient_boosting_c10.joblib"
+MODELES = ["logistique", "gradient_boosting"]      # le modèle retenu, puis le point de comparaison
 C = 10
 N_TIRAGES = 1000
 
@@ -71,8 +72,19 @@ def cout_par_sejour(y, alerte, c):
     return np.where(rate, c, 0) + np.where(fausse_alerte, 1, 0)
 
 
-def risque_selon_c(y_test, proba_test, regle_test):
-    """Risque du modèle et des trois règles simples pour chaque valeur de c.
+def risque_selon_c(y_test, probas, regle_test, couts=RAPPORTS_COUT):
+    """Risque des deux modèles et des trois règles simples pour chaque valeur de c.
+
+    Parameters
+    ----------
+    y_test : pandas.Series
+        Réalité (0 ou 1).
+    probas : dict
+        Probabilités de chaque modèle.
+    regle_test : pandas.Series
+        Décision de la règle métier.
+    couts : list of int, default=RAPPORTS_COUT
+        Valeurs de c.
 
     Returns
     -------
@@ -81,111 +93,151 @@ def risque_selon_c(y_test, proba_test, regle_test):
     """
     n = len(y_test)
     return pd.DataFrame({
-        "c": RAPPORTS_COUT,
-        "seuil": [seuil_bayes(c) for c in RAPPORTS_COUT],
-        "jamais_alerter": [cout_moyen(y_test, np.zeros(n), c) for c in RAPPORTS_COUT],
-        "toujours_alerter": [cout_moyen(y_test, np.ones(n), c) for c in RAPPORTS_COUT],
-        "regle_metier": [cout_moyen(y_test, regle_test, c) for c in RAPPORTS_COUT],
-        "gradient_boosting": [cout_moyen(y_test, (proba_test > seuil_bayes(c)).astype(int), c)
-                              for c in RAPPORTS_COUT],
+        "c": couts,
+        "seuil": [seuil_bayes(c) for c in couts],
+        "jamais_alerter": [cout_moyen(y_test, np.zeros(n), c) for c in couts],
+        "toujours_alerter": [cout_moyen(y_test, np.ones(n), c) for c in couts],
+        "regle_metier": [cout_moyen(y_test, regle_test, c) for c in couts],
+        **{nom: [risque(y_test, proba, c) for c in couts] for nom, proba in probas.items()},
     })
 
 
-def intervalles_bootstrap(y, proba, alerte, regle, groups):
+def courbe_couts(y_test, probas, regle_test):
+    """Risques pour c de 1 à 30, avec les alertes et le rappel de la logistique.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Une ligne par valeur de c.
+    """
+    courbe = risque_selon_c(y_test, probas, regle_test, couts=list(range(1, 31)))
+    alerte = [probas["logistique"] > s for s in courbe["seuil"]]
+    courbe["part_alerte_logistique"] = [a.mean() for a in alerte]
+    courbe["rappel_logistique"] = [a[y_test == 1].mean() for a in alerte]
+    return courbe
+
+
+def intervalles_bootstrap(y, probas, regle, groups):
     """Intervalles de confiance à 95 % par bootstrap sur les patients.
 
     On tire les patients avec remise, en gardant tous les séjours de chaque patient tiré.
 
     Parameters
     ----------
-    y, proba, alerte, regle : numpy.ndarray
-        Réalité, probabilité du modèle, décision du modèle et décision de la règle métier.
+    y : numpy.ndarray
+        Réalité (0 ou 1).
+    probas : dict
+        Probabilités de chaque modèle.
+    regle : numpy.ndarray
+        Décision de la règle métier.
     groups : pandas.Series
         Identifiant du patient de chaque séjour.
 
     Returns
     -------
     pandas.DataFrame
-        Estimation et bornes à 95 % pour le risque du modèle, celui de la règle métier,
-        le gain du modèle sur la règle et l'AUC.
+        Estimation et bornes à 95 % des risques, de l'AUC de chaque modèle, du gain de la
+        logistique sur la règle métier et de son écart avec le gradient boosting.
     """
-    cout_modele = cout_par_sejour(y, alerte, C)
-    cout_regle = cout_par_sejour(y, regle, C)
-
     patient, _ = pd.factorize(groups)
     n_patients = patient.max() + 1
     sejours_par_patient = np.bincount(patient)
-    cout_modele_patient = np.bincount(patient, weights=cout_modele)
-    cout_regle_patient = np.bincount(patient, weights=cout_regle)
+    alertes = {nom: (proba > seuil_bayes(C)).astype(int) for nom, proba in probas.items()}
+    couts = {nom: np.bincount(patient, weights=cout_par_sejour(y, alerte, C))
+             for nom, alerte in {**alertes, "regle": regle}.items()}
+
+    def mesures(poids):
+        n = poids @ sejours_par_patient
+        risques = {nom: poids @ cout / n for nom, cout in couts.items()}
+        aucs = {nom: roc_auc_score(y, proba, sample_weight=poids[patient]) for nom, proba in probas.items()}
+        return {
+            "risque logistique (c = 10)": risques["logistique"],
+            "risque gradient boosting (c = 10)": risques["gradient_boosting"],
+            "risque règle métier (c = 10)": risques["regle"],
+            "gain de la logistique sur la règle métier": risques["regle"] - risques["logistique"],
+            "écart logistique - gradient boosting": risques["logistique"] - risques["gradient_boosting"],
+            "AUC logistique": aucs["logistique"],
+            "AUC gradient boosting": aucs["gradient_boosting"],
+        }
 
     rng = np.random.default_rng(42)
-    tirages = []
-    for _ in range(N_TIRAGES):
-        poids = np.bincount(rng.integers(0, n_patients, n_patients), minlength=n_patients)
-        n = poids @ sejours_par_patient
-        risque_modele = poids @ cout_modele_patient / n
-        risque_regle = poids @ cout_regle_patient / n
-        auc = roc_auc_score(y, proba, sample_weight=poids[patient])
-        tirages.append([risque_modele, risque_regle, risque_regle - risque_modele, auc])
-    tirages = np.array(tirages)
-
-    estimation = [cout_modele.mean(),
-                  cout_regle.mean(),
-                  cout_regle.mean() - cout_modele.mean(),
-                  roc_auc_score(y, proba)]
+    tirages = pd.DataFrame([
+        mesures(np.bincount(rng.integers(0, n_patients, n_patients), minlength=n_patients))
+        for _ in range(N_TIRAGES)
+    ])
     return pd.DataFrame({
-        "estimation": estimation,
-        "borne_basse_95": np.percentile(tirages, 2.5, axis=0),
-        "borne_haute_95": np.percentile(tirages, 97.5, axis=0),
-    }, index=["risque gradient boosting (c = 10)", "risque règle métier (c = 10)",
-              "gain sur la règle métier", "AUC gradient boosting"])
+        "estimation": pd.Series(mesures(np.ones(n_patients, dtype=int))),
+        "borne_basse_95": tirages.quantile(0.025),
+        "borne_haute_95": tirages.quantile(0.975),
+    })
 
 
-def test_contre_cv(y_test, proba_test, alerte_test):
+def test_contre_cv(y_test, probas):
     """Compare les mesures du test à celles de la validation croisée.
 
     Returns
     -------
     pandas.DataFrame
-        Validation croisée, test et différence pour quatre mesures.
+        Validation croisée, test et différence, pour quatre mesures de chaque modèle.
     """
-    cv = pd.read_csv(TABLES / "mesures_modeles.csv", index_col=0).loc["gradient_boosting"]
-    tableau = pd.DataFrame({
-        "validation croisée": [cv["risque_c10"], cv["roc_auc"], cv["brier"], cv["part_alerte_c10"]],
-        "test": [cout_moyen(y_test, alerte_test, C),
-                 roc_auc_score(y_test, proba_test),
-                 brier_score_loss(y_test, proba_test),
-                 alerte_test.mean()],
-    }, index=["risque (c = 10)", "AUC", "Brier", "part des séjours en alerte"])
+    cv = pd.read_csv(TABLES / "mesures_modeles.csv", index_col=0)
+    lignes = []
+    for nom, proba in probas.items():
+        test = {
+            "risque_c10": risque(y_test, proba, C),
+            "roc_auc": roc_auc_score(y_test, proba),
+            "brier": brier_score_loss(y_test, proba),
+            "part_alerte_c10": (proba > seuil_bayes(C)).mean(),
+        }
+        lignes += [{"modele": nom, "mesure": mesure, "validation croisée": cv.loc[nom, mesure], "test": valeur}
+                   for mesure, valeur in test.items()]
+    tableau = pd.DataFrame(lignes)
     tableau["différence"] = tableau["test"] - tableau["validation croisée"]
     return tableau
+
+
+def alertes(y_test, probas, regle_test):
+    """Nombre d'alertes et de réhospitalisés détectés à c = 10.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Une ligne par modèle et une pour la règle métier.
+    """
+    decisions = {nom: proba > seuil_bayes(C) for nom, proba in probas.items()}
+    decisions["regle_metier"] = regle_test
+    lignes = []
+    for nom, decision in decisions.items():
+        tn, fp, fn, tp = confusion_matrix(y_test, decision).ravel()
+        lignes.append({"modele": nom, "vn": tn, "fp": fp, "fn": fn, "vp": tp,
+                       "part_alerte": (tp + fp) / len(y_test),
+                       "rappel": tp / (tp + fn),
+                       "precision": tp / (tp + fp)})
+    return pd.DataFrame(lignes)
 
 
 if __name__ == "__main__":
     X_test, y_test, groups_test = donnees_test()
     print(f"Test : {len(y_test)} séjours, {groups_test.nunique()} patients")
 
-    modele = joblib.load(MODELE)
-    proba_test = modele.predict_proba(X_test)[:, 1]
-    alerte_test = (proba_test > seuil_bayes(C)).astype(int)
+    probas = {}
+    for nom in MODELES:
+        modele = joblib.load(RESULTS_DIR / "models" / nom / f"{nom}_c10.joblib")
+        probas[nom] = modele.predict_proba(X_test)[:, 1]
 
     # Règle métier : alerter si au moins une hospitalisation l'année précédente
     regle_test = (X_test["number_inpatient"] >= 1).astype(int)
 
-    risques = risque_selon_c(y_test, proba_test, regle_test)
-    risques.to_csv(TABLES / "test_risque_selon_c.csv", index=False)
-    print(risques.round(3).to_string(index=False))
-
-    intervalles = intervalles_bootstrap(y_test.to_numpy(), proba_test, alerte_test,
-                                        regle_test.to_numpy(), groups_test)
-    intervalles.to_csv(TABLES / "test_intervalles_confiance.csv")
-    print(intervalles.round(4).to_string())
-
-    comparaison = test_contre_cv(y_test, proba_test, alerte_test)
-    comparaison.to_csv(TABLES / "test_contre_validation_croisee.csv")
-    print(comparaison.round(4).to_string())
-
-    tn, fp, fn, tp = confusion_matrix(y_test, alerte_test).ravel()
-    print(f"Réhospitalisés détectés : {tp} sur {tp + fn} ({tp / (tp + fn):.1%})")
-    print(f"Alertes justifiées : {tp / (tp + fp):.1%}")
-    print(f"Tableaux enregistrés dans {TABLES}")
+    tableaux = {
+        "test_risque_selon_c": risque_selon_c(y_test, probas, regle_test),
+        "test_intervalles_confiance": intervalles_bootstrap(
+            y_test.to_numpy(), probas, regle_test.to_numpy(), groups_test).rename_axis("mesure").reset_index(),
+        "test_contre_validation_croisee": test_contre_cv(y_test, probas),
+        "test_alertes": alertes(y_test, probas, regle_test),
+        "test_courbe_couts": courbe_couts(y_test, probas, regle_test),
+    }
+    for nom, tableau in tableaux.items():
+        tableau.to_csv(TABLES / f"{nom}.csv", index=False)
+        print(f"\n{nom}")
+        print(tableau.round(4).to_string(index=False))
+    print(f"\nTableaux enregistrés dans {TABLES}")

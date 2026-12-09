@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Réhospitalisation à 30 jours</title>
+  <meta name="description" content="Risque de réhospitalisation à 30 jours d'un patient diabétique">
+  <link rel="icon" href="/static/icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="entete">
+  <div class="cadre entete-contenu">
+    <a class="marque" href="#patient">
+      <img src="/static/icone.svg" alt="" width="36" height="36">
+      <span>Réhospitalisation à 30 jours<small>Patients diabétiques</small></span>
+    </a>
+    <nav aria-label="Pages">
+      <a href="#patient">Évaluer un patient</a>
+      <a href="#resultats">Résultats</a>
+      <a href="#methode">Méthode</a>
+    </nav>
+  </div>
+</header>
+
+<main class="cadre">
+
+  <!-- Page 1 : évaluer un patient -->
+  <section id="page-patient" class="page">
+    <div class="titre">
+      <h1>Évaluer un patient à sa sortie</h1>
+      <p>Le risque se met à jour à chaque modification. Le formulaire est rempli au départ avec un séjour type.</p>
+      <div class="exemples">
+        <span>Partir d'un exemple :</span>
+        <button type="button" data-exemple="type">Séjour type</button>
+        <button type="button" data-exemple="faible">Arthrose, sans antécédent</button>
+        <button type="button" data-exemple="moyen">Insuffisance cardiaque</button>
+        <button type="button" data-exemple="eleve">Séjours répétés</button>
+      </div>
+    </div>
+
+    <div class="colonnes">
+      <form id="formulaire" novalidate>
+
+        <fieldset>
+          <legend>Sortie et antécédents</legend>
+          <div class="grille">
+            <label class="large">Mode de sortie <select name="sortie"></select></label>
+          </div>
+          <h3>Pendant l'année précédente</h3>
+          <div class="grille trois">
+            <label>Hospitalisations <input type="number" name="n_hospitalisations" min="0" max="21" required></label>
+            <label>Passages aux urgences <input type="number" name="n_urgences" min="0" max="76" required></label>
+            <label>Consultations externes <input type="number" name="n_consultations" min="0" max="42" required></label>
+          </div>
+          <h3>Séjours déjà enregistrés pour ce patient</h3>
+          <div class="grille trois">
+            <label>Nombre de séjours <input type="number" name="n_sejours_avant" min="0" max="39" required></label>
+            <label>Suivis d'un retour sous 30 jours <input type="number" name="n_rehosp30_avant" min="0" max="39" required></label>
+            <label class="case"><input type="checkbox" name="sejour_prec_rehosp30"> C'est le cas du dernier séjour</label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Patient</legend>
+          <div class="grille trois">
+            <label>Âge <select name="age"></select></label>
+            <label>Sexe <select name="sexe"></select></label>
+            <label>Origine <select name="origine"></select></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Diagnostics</legend>
+          <p class="aide">Codes CIM-9. Les plus fréquents sont proposés, les autres peuvent être saisis.</p>
+          <div class="grille trois diagnostics">
+            <label>Principal <input type="text" name="diag_1" list="codes" autocomplete="off" maxlength="7"><small data-libelle="diag_1"></small></label>
+            <label>Deuxième <input type="text" name="diag_2" list="codes" autocomplete="off" maxlength="7"><small data-libelle="diag_2"></small></label>
+            <label>Troisième <input type="text" name="diag_3" list="codes" autocomplete="off" maxlength="7"><small data-libelle="diag_3"></small></label>
+            <label>Nombre total de diagnostics <input type="number" name="n_diagnostics" min="1" max="16" required></label>
+          </div>
+          <datalist id="codes"></datalist>
+        </fieldset>
+
+        <fieldset>
+          <legend>Séjour</legend>
+          <div class="grille">
+            <label>Type d'admission <select name="type_admission"></select></label>
+            <label>Provenance <select name="provenance"></select></label>
+            <label>Spécialité du médecin <select name="specialite"></select></label>
+            <label>Organisme payeur (code de la base) <select name="payeur"></select></label>
+          </div>
+          <div class="grille quatre">
+            <label>Durée (jours) <input type="number" name="duree" min="1" max="14" required></label>
+            <label>Analyses <input type="number" name="n_analyses" min="1" max="132" required></label>
+            <label>Actes <input type="number" name="n_actes" min="0" max="6" required></label>
+            <label>Médicaments <input type="number" name="n_medicaments" min="1" max="81" required></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Diabète</legend>
+          <div class="grille">
+            <label>HbA1c <select name="hba1c"></select></label>
+            <label>Glycémie <select name="glycemie"></select></label>
+          </div>
+          <h3>Traitement</h3>
+          <div class="grille" id="medicaments"></div>
+          <label class="case"><input type="checkbox" name="autre_medicament"> Autre médicament du diabète</label>
+        </fieldset>
+      </form>
+
+      <aside id="resultat" class="carte" aria-label="Résultat">
+        <p class="erreur" id="erreur" role="alert" hidden></p>
+        <div id="sortie-modele">
+          <h2>Risque de retour sous 30 jours</h2>
+          <p class="chiffre" id="probabilite" aria-live="polite">…</p>
+          <p class="comparaison" id="comparaison"></p>
+
+          <div class="echelle" aria-hidden="true">
+            <div class="rail"><div class="remplissage" id="remplissage"></div><i class="repere" id="repere-seuil"></i></div>
+            <div class="graduations"><span>0 %</span><span>25 %</span><span>50 %</span><span>75 %</span><span>100 %</span></div>
+          </div>
+
+          <p class="decision" id="decision" aria-live="polite"></p>
+
+          <label class="reglage" for="cout">Un retour non détecté coûte <output id="cout-valeur">10</output> fois le prix d'une fausse alerte</label>
+          <input type="range" id="cout" min="1" max="30" value="10">
+          <p class="aide" id="seuil"></p>
+
+          <h3>Ce qui change par rapport au séjour type</h3>
+          <div id="effets"></div>
+          <p id="calcul" hidden></p>
+          <p class="aide">Chaque nombre multiplie la cote, c'est-à-dire la probabilité de revenir divisée par celle de ne pas revenir. Au-dessus de 1, le risque monte. Ces nombres ne disent rien sur la cause du retour.</p>
+        </div>
+      </aside>
+    </div>
+    <a class="resume" id="resume" href="#resultat"></a>
+  </section>
+
+  <!-- Page 2 : résultats -->
+  <section id="page-resultats" class="page" hidden>
+    <div class="titre">
+      <h1>Résultats</h1>
+      <p>Le risque est le coût moyen par séjour quand un retour non détecté coûte 10 fois le prix d'une fausse alerte. Plus il est bas, mieux c'est.</p>
+    </div>
+
+    <h2>Modèle retenu sur le jeu de test</h2>
+    <p>La régression logistique a été évaluée sur 19 773 séjours de 13 998 patients absents de l'apprentissage.</p>
+    <div class="tuiles">
+      <div class="carte"><span>Risque</span><strong id="test-risque"></strong><small id="test-risque-detail"></small></div>
+      <div class="carte"><span>Retours détectés</span><strong id="test-rappel"></strong><small id="test-rappel-detail"></small></div>
+      <div class="carte"><span>Séjours en alerte</span><strong id="test-alertes"></strong><small id="test-alertes-detail"></small></div>
+      <div class="carte"><span>AUC</span><strong id="test-auc"></strong><small id="test-auc-detail"></small></div>
+    </div>
+
+    <h2>Comparaison des six modèles</h2>
+    <p>Validation croisée à 5 plis, découpée par patient. La règle métier alerte si le patient a été hospitalisé dans l'année. Nous avons retenu la logistique : le gradient boosting est un peu meilleur, mais ses calculs ne peuvent pas être lus par un médecin.</p>
+    <div class="carte defile"><table id="table-modeles"></table></div>
+
+    <h2>Le résultat dépend du coût choisi</h2>
+    <p>Risque sur le jeu de test selon le coût c d'un retour non détecté. Les valeurs les plus basses de chaque ligne sont en gras.</p>
+    <div class="carte defile"><table id="table-couts"></table></div>
+
+    <h2>Figures</h2>
+    <figure class="carte">
+      <img src="/figures/courbes_apprentissage_logistique.png" alt="Risque de la logistique en apprentissage et en validation">
+      <figcaption>À gauche, le risque selon la force de la pénalité. À droite, le risque de validation baisse quand on ajoute des patients.</figcaption>
+    </figure>
+    <div class="deux-figures">
+      <figure class="carte">
+        <img src="/figures/coefficients_lasso.png" alt="Coefficients des 26 colonnes gardées par la logistique">
+        <figcaption>Le nombre d'hospitalisations de l'année précédente et le mode de sortie ont les plus grands coefficients.</figcaption>
+      </figure>
+      <figure class="carte">
+        <img src="/figures/test_calibration.png" alt="Calibration de la logistique sur le test">
+        <figcaption>Sur le test, les probabilités annoncées sont proches des proportions observées.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Page 3 : méthode -->
+  <section id="page-methode" class="page texte" hidden>
+    <div class="titre"><h1>Méthode</h1></div>
+    <p class="avertissement">Ce site est un projet universitaire. Il ne doit pas servir à soigner de vrais patients.</p>
+
+    <h2>Données</h2>
+    <p>Le modèle est entraîné sur le jeu <a href="https://archive.ics.uci.edu/dataset/296/diabetes+130-us+hospitals+for+years+1999-2008">Diabetes 130-US Hospitals</a> de l'UCI : des séjours de patients diabétiques dans 130 hôpitaux américains, de 1999 à 2008. Après nettoyage, il reste 99 340 séjours de 69 987 patients. Parmi ces séjours, 11,4 % sont suivis d'une réhospitalisation à moins de 30 jours.</p>
+
+    <h2>Modèle</h2>
+    <p>Nous avons comparé six modèles et retenu une régression logistique pénalisée (elastic-net). Le gradient boosting a un risque un peu plus bas, mais la logistique se lit avec des odds ratios. Elle part de 47 variables : les informations du séjour, les codes détaillés des diagnostics et de la sortie, et l'historique du patient. Aucun patient n'est à la fois dans l'apprentissage et dans le test.</p>
+
+    <h2>Décision</h2>
+    <p>Si un retour non détecté coûte c fois le prix d'une fausse alerte, on alerte dès que la probabilité dépasse 1/(1 + c). Avec c = 10, le seuil est de 9,1 %. On change ce coût avec le curseur de la première page.</p>
+
+    <h2>Limites</h2>
+    <p>Les données viennent d'hôpitaux américains et datent de plus de quinze ans. Le modèle n'a pas été vérifié sur des patients français ni sur des données récentes. Environ une alerte sur 6 est justifiée.</p>
+    <p>Le jeu de test a servi trois fois : pour deux versions du gradient boosting, puis pour la logistique. Nous avons choisi la logistique pour sa lisibilité et d'après la validation croisée, avant de voir son résultat sur le test.</p>
+
+    <h2>Vie privée</h2>
+    <p>Les informations saisies servent à calculer le risque et ne sont pas enregistrées.</p>
+
+    <h2>Code et API</h2>
+    <p>Le code est sur <a href="https://github.com/Narcisse-sudo/diabetes-readmission-30d">GitHub</a>. Le modèle peut aussi être appelé par un autre programme, voir la <a href="/docs">documentation de l'API</a>.</p>
+  </section>
+</main>
+
+<footer class="cadre">Projet de M2 DSAF, Narcisse DALKO et Safa AGOURAM. Ne pas utiliser pour soigner de vrais patients.</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

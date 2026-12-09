@@ -16,7 +16,11 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "ipykernel"]
+app = ["fastapi", "uvicorn"]
+dev = ["pytest", "ipykernel", "httpx2"]
+
+[tool.uv]
+default-groups = ["dev", "app"]
 
 [build-system]
 requires = ["hatchling"]
@@ -27,3 +31,4 @@ packages = ["src/readmission"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]

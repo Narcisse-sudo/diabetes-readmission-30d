@@ -1,0 +1,6 @@
+cas,risque,AUC
+"logistique, plis par patient",0.7499842899694596,0.6701420982062167
+"logistique, plis au hasard",0.7507383714353941,0.6701447092160076
+"boosting, plis par patient",0.7382834592230447,0.6775070366283777
+"boosting, plis au hasard",0.7434991893624241,0.6766551319307511
+logistique avec le nombre total de séjours (fuite),0.6307891462541003,0.7424730327417498

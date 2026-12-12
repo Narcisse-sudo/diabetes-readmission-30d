@@ -74,7 +74,7 @@ def risque(y_true, proba, c: float) -> float:
 
 
 def scorer_cout(c: float):
-    """Scorer scikit-learn du risque, pour ``GridSearchCV``.
+    """Scorer scikit-learn du risque, pour la validation croisée.
 
     Parameters
     ----------

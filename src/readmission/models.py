@@ -15,7 +15,6 @@ from scipy.special import softmax
 from sklearn.calibration import CalibratedClassifierCV
 
 from sklearn.base import BaseEstimator, ClassifierMixin
-from sklearn.dummy import DummyClassifier
 
 from sklearn.naive_bayes import CategoricalNB, GaussianNB
 from sklearn.ensemble import RandomForestClassifier, HistGradientBoostingClassifier
@@ -25,16 +24,6 @@ from sklearn.neighbors import KNeighborsClassifier
 # --------------------------------------------------------------------------
 # Références
 # --------------------------------------------------------------------------
-def classe_majoritaire() -> DummyClassifier:
-    """Référence qui prédit toujours la classe majoritaire.
-
-    Returns
-    -------
-    DummyClassifier
-        Probabilité prédite égale à la proportion de réhospitalisés en apprentissage.
-    """
-    return DummyClassifier(strategy="prior")
-
 class RegleMetier(ClassifierMixin, BaseEstimator):
     """Règle métier : alerte si le patient a été hospitalisé l'année précédente.
 

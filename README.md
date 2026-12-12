@@ -8,7 +8,7 @@ Projet de l'UE Machine Learning (C. Ambroise), M2 DSAF, par Narcisse DALKO et Sa
 
 ## Résultats
 
-Rater un patient qui revient est plus grave que déclencher une alerte pour rien. Nous avons donc supposé qu'un réhospitalisé raté coûte 10 fois plus cher qu'une fausse alerte (c = 10). Les modèles sont comparés sur le risque, c'est-à-dire le coût moyen par séjour : plus il est bas, mieux c'est.
+Rater un patient qui revient est plus grave que déclencher une alerte pour rien. Nous avons donc supposé qu'un réhospitalisé raté coûte 10 fois plus cher qu'une fausse alerte (c = 10). Les modèles sont comparés sur le risque, c'est-à-dire le coût moyen par séjour. Le meilleur modèle est celui qui a le risque le plus bas.
 
 Le point de comparaison est une règle simple, que nous appelons règle métier : alerter si le patient a déjà été hospitalisé dans l'année. Les valeurs du tableau viennent d'une validation croisée à 5 plis.
 
@@ -35,9 +35,11 @@ Le modèle garde 31 colonnes sur 129. Les deux plus fortes sont le nombre d'hosp
 
 ## Données
 
-Nous utilisons le jeu [Diabetes 130-US Hospitals](https://archive.ics.uci.edu/dataset/296/diabetes+130-us+hospitals+for+years+1999-2008) de l'UCI (licence CC BY 4.0). Il contient 101 766 séjours dans 130 hôpitaux américains, de 1999 à 2008. Nous avons retiré les séjours terminés par un décès ou en soins palliatifs, ainsi que 3 séjours dont le sexe est inconnu. Dans les 99 340 séjours restants, 11,4 % sont suivis d'une réhospitalisation à moins de 30 jours.
+Nous utilisons le jeu [Diabetes 130-US Hospitals](https://archive.ics.uci.edu/dataset/296/diabetes+130-us+hospitals+for+years+1999-2008) de l'UCI (licence CC BY 4.0). Il contient 101 766 séjours dans 130 hôpitaux américains, de 1999 à 2008. Nous avons retiré les séjours terminés par un décès ou en soins palliatifs, ainsi que 3 séjours dont le sexe est inconnu. Il reste 99 340 séjours.
 
-Les données ne sont pas dans le dépôt. Un script les télécharge et vérifie leur empreinte md5.
+La cible vient de la colonne `readmitted` : elle vaut 1 si le patient est réhospitalisé moins de 30 jours après sa sortie (`<30`), et 0 s'il revient plus tard (`>30`) ou jamais (`NO`). Elle vaut 1 pour 11,4 % des séjours.
+
+Les données ne sont pas dans le dépôt. Un script les télécharge et vérifie leur empreinte md5 (`502f0cc004e4cf71536ec2e61596e42f` pour `diabetic_data.csv`).
 
 ## Méthode
 
@@ -45,7 +47,7 @@ Un même patient peut avoir plusieurs séjours. Nous avons donc découpé les do
 
 Aux variables d'origine, nous avons ajouté l'historique du patient, construit avec ses seuls séjours précédents. Nous avons aussi gardé les codes détaillés des diagnostics et des modes de sortie, encodés par la moyenne de la cible.
 
-Pour chaque modèle, on garde les hyperparamètres qui ont le plus petit risque moyen en validation croisée. La forêt et le gradient boosting sont réglés par optimisation bayésienne avec [Optuna](https://optuna.org), les autres modèles sur une grille. On alerte ensuite dès que la probabilité dépasse 1/(1 + c), soit 0,091 pour c = 10.
+Pour chaque modèle, on garde les hyperparamètres qui ont le plus petit risque moyen en validation croisée. La forêt et le gradient boosting sont réglés par optimisation bayésienne avec [Optuna](https://optuna.org), les autres modèles sur une grille. On alerte ensuite dès que la probabilité dépasse $\frac{1}{1+c}$, soit 0,091 pour c = 10.
 
 ## Lancer le projet
 
@@ -124,6 +126,8 @@ Le modèle final se crée ensuite à partir de la grille de la logistique :
 uv run python scripts/train.py --modele final
 ```
 
+Les tableaux et les figures de comparaison viennent des notebooks 05, 08 et 09. Après un nouvel entraînement, il faut donc les relancer, puis `scripts/evaluate.py` et le notebook 10.
+
 ## Tests et notebooks
 
 Lancer les tests :
@@ -156,7 +160,7 @@ Seule une alerte sur 6 environ est justifiée. Les réhospitalisés que le modè
 
 La base ne donne pas de date. Pour construire l'historique du patient, nous avons supposé que les numéros de séjour suivent l'ordre du temps.
 
-Le jeu de test a servi quatre fois : pour deux versions du gradient boosting, pour une première logistique, puis pour les modèles actuels, après un changement de la règle de choix des réglages. Les variables, les réglages et le modèle final ont été choisis en validation croisée, avant de voir les nouveaux résultats sur le test.
+Le jeu de test ne départage pas la logistique et le boosting : leur écart est de 0,009, avec un intervalle de -0,006 à 0,025. Nous gardons la logistique parce qu'elle est plus facile à expliquer.
 
 ## Référence et licence
 

@@ -7,12 +7,15 @@ Le modèle final est la logistique de plus petit risque parmi celles qui sélect
 Usage
 -----
     uv run python scripts/train.py --modele gradient_boosting
-    uv run python scripts/train.py --modele tous --n-jobs 5
+    uv run python scripts/train.py --modele tous
     uv run python scripts/train.py --modele final
 
 Pendant le calcul, chaque réglage terminé s'affiche avec l'heure et le meilleur risque obtenu,
 et il est sauvegardé dans results/models/<modele>/. Si le calcul s'arrête, relancer la même
 commande reprend là où il s'était arrêté. Avec --recommencer, il repart de zéro.
+
+Garder --n-jobs 1 (valeur par défaut) pour la forêt et les k plus proches voisins : plusieurs
+validations en parallèle saturent la mémoire.
 
 Sorties : réglages essayés, résultats et modèle entraîné dans results/models/<modele>/.
 """

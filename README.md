@@ -76,26 +76,6 @@ uv run python scripts/preprocess_data.py
 uv run python scripts/evaluate.py
 ```
 
-## Application
-
-L'application donne le risque de retour à l'hôpital d'un patient à partir des informations de son séjour. Elle indique s'il faut alerter selon le coût choisi, et donne l'odds ratio de chaque groupe d'informations. C'est un projet universitaire, à ne pas utiliser pour soigner de vrais patients.
-
-![Application : formulaire du patient à gauche, risque et décision à droite](assets/application.png)
-
-Pour la lancer, après `uv sync` (les données ne sont pas nécessaires) :
-
-```bash
-uv run uvicorn app.main:app
-```
-
-Le site est alors sur http://localhost:8000 et la documentation de l'API sur http://localhost:8000/docs. Avec Docker :
-
-```bash
-docker build -t rehospitalisation .
-docker run --rm -p 8000:8000 rehospitalisation
-```
-
-L'API et le calcul sont en Python, avec FastAPI. Le site est en HTML, CSS et JavaScript, sans autre outil à installer.
 
 ## Réentraîner les modèles
 
@@ -118,7 +98,6 @@ uv run python scripts/train.py --modele logistique --n-jobs 5
 
 Ces durées sont approximatives. Elles viennent d'un seul entraînement complet sur un ordinateur portable (AMD Ryzen 7 7730U, 8 cœurs, 16 Go de mémoire). Pour la forêt et les k plus proches voisins, utiliser `--n-jobs 1` : ils occupent déjà tous les cœurs, et plusieurs en parallèle saturent la mémoire.
 
-Le script affiche chaque réglage terminé avec l'heure, sa durée et le meilleur risque obtenu. Il sauvegarde aussi l'avancement : si le calcul s'arrête, la même commande reprend là où il en était. L'option `--recommencer` repart de zéro.
 
 Le modèle final se crée ensuite à partir de la grille de la logistique :
 
@@ -126,7 +105,26 @@ Le modèle final se crée ensuite à partir de la grille de la logistique :
 uv run python scripts/train.py --modele final
 ```
 
-Les tableaux et les figures de comparaison viennent des notebooks 05, 08 et 09. Après un nouvel entraînement, il faut donc les relancer, puis `scripts/evaluate.py` et le notebook 10.
+## Application
+
+L'application donne le risque de retour à l'hôpital d'un patient à partir des informations de son séjour. Elle indique s'il faut alerter selon le coût choisi, et donne l'odds ratio de chaque groupe d'informations. C'est un projet universitaire, à ne pas utiliser pour soigner de vrais patients.
+
+![Application : formulaire du patient à gauche, risque et décision à droite](assets/application.png)
+
+Pour la lancer, après `uv sync` (les données ne sont pas nécessaires) :
+
+```bash
+uv run uvicorn app.main:app
+```
+
+Le site est alors sur http://localhost:8000 et la documentation de l'API sur http://localhost:8000/docs. Avec Docker :
+
+```bash
+docker build -t rehospitalisation .
+docker run --rm -p 8000:8000 rehospitalisation
+```
+
+L'API et le calcul sont en Python, avec FastAPI. Le site est en HTML, CSS et JavaScript, sans autre outil à installer.
 
 ## Tests et notebooks
 
@@ -154,13 +152,7 @@ Pour les notebooks, choisir l'interpréteur `.venv` dans VS Code.
 
 Pour aller vite, lire les notebooks [05](notebooks/05_logistique.ipynb), [09](notebooks/09_comparaison.ipynb) et [10](notebooks/10_test_final.ipynb).
 
-## Limites
 
-Seule une alerte sur 6 environ est justifiée. Les réhospitalisés que le modèle rate sont presque tous des patients sans hospitalisation l'année précédente (96,5 % en validation croisée). Aucun modèle ne dépasse une AUC de 0,69 en validation croisée. Le résultat dépend aussi du coût choisi. À c = 1, le modèle ne fait pas mieux que de ne jamais alerter. À c = 20, il fait à peine mieux que d'alerter tout le monde.
-
-La base ne donne pas de date. Pour construire l'historique du patient, nous avons supposé que les numéros de séjour suivent l'ordre du temps.
-
-Le jeu de test ne départage pas la logistique et le boosting : leur écart est de 0,009, avec un intervalle de -0,006 à 0,025. Nous gardons la logistique parce qu'elle est plus facile à expliquer.
 
 ## Référence et licence
 

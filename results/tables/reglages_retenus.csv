@@ -1,7 +1,7 @@
 modele,meilleurs_parametres,risque_cv,risque_train,ecart
-bayes_naif,"{'clf__estimator__alpha': 1.0, 'clf__estimator__var_smoothing': 1e-09}",0.7584179405326694,0.7392700797195829,0.019147860813086504
-lda,{'clf__shrinkage': 0.5},0.7661598360085099,0.7336647419873955,0.03249509402111439
-logistique,"{'clf__C': 0.01, 'clf__l1_ratio': 0.75, 'clf__solver': 'saga'}",0.7499847989738031,0.7187842017201822,0.0312005972536209
-knn,{'clf__n_neighbors': 801},0.7546600983807098,0.713904656618521,0.040755441762188815
-random_forest,"{'clf__max_features': 0.3, 'clf__min_samples_leaf': 200}",0.7387238369094437,0.680687365613575,0.05803647129586864
-gradient_boosting,"{'clf__l2_regularization': 10.0, 'clf__learning_rate': 0.05, 'clf__max_features': 0.5, 'clf__max_leaf_nodes': 7, 'clf__min_samples_leaf': 200}",0.7382839987012767,0.7001552512360961,0.03812874746518058
+bayes_naif,"{'clf__estimator__alpha': 1.0, 'clf__estimator__var_smoothing': 0.3}",0.7535289003631749,0.7346544823522526,0.018874418010922267
+lda,"{'clf__shrinkage': None, 'clf__solver': 'svd'}",0.7565453912909204,0.7204589067615785,0.03608648452934182
+logistique,"{'clf__C': 0.0003, 'clf__l1_ratio': 0.0, 'clf__solver': 'lbfgs'}",0.744907326891468,0.7120791618994702,0.03282816499199781
+knn,{'clf__n_neighbors': 401},0.7542955233181214,0.7086512092162298,0.045644314101891625
+random_forest,"{'clf__min_samples_leaf': 34, 'clf__max_features': 0.12733918004327086, 'clf__max_samples': 0.9913159677550673}",0.7329173837119126,0.5751064981863219,0.15781088552559075
+gradient_boosting,"{'clf__learning_rate': 0.010321745268778102, 'clf__max_leaf_nodes': 118, 'clf__min_samples_leaf': 44, 'clf__l2_regularization': 33.095106765110415, 'clf__max_features': 0.3390836289178889}",0.7252760389077088,0.5996047493401659,0.1256712895675428

@@ -1,2 +1,2 @@
-modele,c,meilleurs_parametres,risque_cv,risque_train,accuracy,roc_auc,average_precision,brier,accuracy_train,roc_auc_train,average_precision_train,brier_train
-lda,10,{'clf__shrinkage': 0.5},0.7661598360085099,0.7336647419873955,0.8685132526056897,0.6722395162193255,0.21597738649180923,0.10681714705277234,0.870483360160313,0.6940942653437292,0.23371761959292262,0.1045829427059112
+modele,c,meilleurs_parametres,risque_cv,risque_train,accuracy,accuracy_train,roc_auc,roc_auc_train,average_precision,average_precision_train,brier,brier_train
+lda,10,"{'clf__shrinkage': None, 'clf__solver': 'svd'}",0.7565453912909204,0.7204589067615785,0.883871365682228,0.8847480674474995,0.6691003225246663,0.6938267001677001,0.2166113406740339,0.2370434997481447,0.09776418260534282,0.096113774288944

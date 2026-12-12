@@ -1,2 +1,2 @@
-modele,c,meilleurs_parametres,risque_cv,risque_train,accuracy,roc_auc,average_precision,brier,accuracy_train,roc_auc_train,average_precision_train,brier_train
-bayes_naif,10,"{'clf__estimator__alpha': 1.0, 'clf__estimator__var_smoothing': 1e-09}",0.7584179405326694,0.7392700797195829,0.8860079290479673,0.6622775012328572,0.20449015771545692,0.09714469508058055,0.8860080128150237,0.6745707712247742,0.213784028736623,0.09651295578679756
+modele,c,meilleurs_parametres,risque_cv,risque_train,accuracy,accuracy_train,roc_auc,roc_auc_train,average_precision,average_precision_train,brier,brier_train
+bayes_naif,10,"{'clf__estimator__alpha': 1.0, 'clf__estimator__var_smoothing': 0.3}",0.7535289003631749,0.7346544823522526,0.8860079290479673,0.8860080128150237,0.6636252410465189,0.6768193551264734,0.20573320937263814,0.21586537514273885,0.09709962919203534,0.09640184342859667

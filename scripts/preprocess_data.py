@@ -1,4 +1,11 @@
-"""Applique le pré-traitement.
+"""Pré-traitement des données brutes.
+
+Usage
+-----
+    uv run python scripts/preprocess_data.py
+
+Entrée : data/raw/diabetic_data.csv (téléchargé si absent).
+Sortie : data/processed/diabetic_clean.csv.
 """
 
 import pandas as pd

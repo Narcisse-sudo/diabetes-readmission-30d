@@ -1,0 +1,2 @@
+modele,c,meilleurs_parametres,risque_cv,risque_train,accuracy,accuracy_train,roc_auc,roc_auc_train,average_precision,average_precision_train,brier,brier_train
+gradient_boosting,10,"{'clf__learning_rate': 0.010321745268778102, 'clf__max_leaf_nodes': 118, 'clf__min_samples_leaf': 44, 'clf__l2_regularization': 33.095106765110415, 'clf__max_features': 0.3390836289178889}",0.7252760389077088,0.5996047493401659,0.8860330649389023,0.886498165007748,0.6828506452757569,0.7817993562832458,0.2325609881048948,0.36023136445425663,0.09576524110357264,0.08935435375074267

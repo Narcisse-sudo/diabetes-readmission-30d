@@ -1,4 +1,4 @@
-"""Téléchargement du jeu UCI, vérification de l'empreinte md5 et chargement."""
+"""Téléchargement, vérification et chargement du jeu UCI Diabetes 130-US."""
 
 from pathlib import Path
 import hashlib
@@ -15,13 +15,13 @@ URL = (
     "diabetes+130-us+hospitals+for+years+1999-2008.zip"
 )
 
-#Empreinte md5 
+# Empreinte md5 attendue de chaque fichier
 MD5 = {
     "diabetic_data.csv": "502f0cc004e4cf71536ec2e61596e42f",
     "IDS_mapping.csv": "e17b3b3ffa348d0a47a9bb3c92b218b3",
 }
 
-#Dossier de destination data
+# Dossier des données brutes
 RAW_DIR = Path(__file__).parent.parent.parent / "data" / "raw"
 
 
@@ -30,7 +30,18 @@ RAW_DIR = Path(__file__).parent.parent.parent / "data" / "raw"
 # --------------------------------------------------------------------------
 
 def md5(path: Path) -> str:
-    "Calcule l'empreinte md5 d'un fichier"
+    """Calcule l'empreinte md5 d'un fichier.
+
+    Parameters
+    ----------
+    path : Path
+        Chemin du fichier.
+
+    Returns
+    -------
+    str
+        Empreinte md5 en hexadécimal.
+    """
 
     h = hashlib.md5()
     with open(path, "rb") as f:
@@ -39,17 +50,48 @@ def md5(path: Path) -> str:
     return h.hexdigest()
 
 def verify(raw_dir: Path = RAW_DIR) -> bool:
-    """Vrai si chaque fichier attendu existe et a la bonne empreinte md5"""
+    """Vérifie la présence et l'empreinte md5 des fichiers attendus.
+
+    Parameters
+    ----------
+    raw_dir : Path, default=RAW_DIR
+        Dossier des données brutes.
+
+    Returns
+    -------
+    bool
+        True si chaque fichier existe et a l'empreinte attendue.
+    """
     return all(
         (raw_dir / nom).exists() and md5(raw_dir / nom) == attendu for nom, attendu in MD5.items()
     )
 
 def download(raw_dir: Path=RAW_DIR, force : bool = False) -> Path:
-    """Télécharge l'archive, extrait les CSV dans raw_dir et vérifie leur empreinte md5."""
+    """Télécharge l'archive UCI et extrait les fichiers CSV.
+
+    Le téléchargement est ignoré si les fichiers sont déjà présents et vérifiés.
+
+    Parameters
+    ----------
+    raw_dir : Path, default=RAW_DIR
+        Dossier de destination.
+    force : bool, default=False
+        Retélécharge même si les fichiers sont présents.
+
+    Returns
+    -------
+    Path
+        Chemin de diabetic_data.csv.
+
+    Raises
+    ------
+    ValueError
+        Si l'empreinte md5 d'un fichier extrait est incorrecte.
+    """
 
     raw_dir.mkdir(parents=True, exist_ok=True)
     if not force and verify(raw_dir):
-        print(f"Données déja présentes et vérifiées dans {raw_dir}.")
+        print(f"Données déjà présentes et vérifiées dans {raw_dir}.")
         return raw_dir / "diabetic_data.csv"
 
     print(f"Téléchargement de {URL}...")
@@ -68,13 +110,23 @@ def download(raw_dir: Path=RAW_DIR, force : bool = False) -> Path:
     return raw_dir / "diabetic_data.csv"       
 
 def load(raw_dir: Path = RAW_DIR) -> pd.DataFrame:
-    """Charge diabetic_data.csv (101 766 séjours x 50 variables).
+    """Charge diabetic_data.csv.
 
-    - na_values="?" : dans ce jeu, les valeurs manquantes sont codées "?".
-    - keep_default_na=False : sans cette option, pandas transformerait aussi
-      la modalité "None" en NaN. Or dans A1Cresult et max_glu_serum,
-      "None" veut dire « test non réalisé » : c'est une vraie modalité.
-    - low_memory=False : évite un avertissement sur les colonnes de types mélangés.
+    Parameters
+    ----------
+    raw_dir : Path, default=RAW_DIR
+        Dossier des données brutes.
+
+    Returns
+    -------
+    pd.DataFrame
+        101 766 séjours et 50 variables.
+
+    Notes
+    -----
+    Les valeurs manquantes sont codées "?". L'option keep_default_na=False empêche pandas
+    de lire la modalité "None" comme une valeur manquante. Dans A1Cresult et max_glu_serum,
+    "None" signifie que le test n'a pas été réalisé.
     """
     return pd.read_csv(
         raw_dir / "diabetic_data.csv",

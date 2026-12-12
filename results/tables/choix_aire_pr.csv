@@ -1,0 +1,7 @@
+modele,reglage_par_aire,aire_pr,risque_de_ce_reglage,meme_reglage_que_par_risque,aire_pr_reglage_retenu,risque_reglage_retenu
+gradient_boosting,"{'clf__learning_rate': 0.011890744585657169, 'clf__max_leaf_nodes': 89, 'clf__min_samples_leaf': 46, 'clf__l2_regularization': 3.511920983495368, 'clf__max_features': 0.34897031517619753}",0.23670511195323946,0.7308311150312652,False,0.2325609881048948,0.7252760389077088
+random_forest,"{'clf__min_samples_leaf': 5, 'clf__max_features': 0.14212034076086566, 'clf__max_samples': 0.9878648792834769}",0.2317658162540403,0.746679407597272,False,0.22768193362688685,0.7329173837119126
+lda,"{'clf__shrinkage': None, 'clf__solver': 'svd'}",0.2166113406740339,0.7565453912909204,True,0.2166113406740339,0.7565453912909204
+logistique,"{'clf__C': 0.01, 'clf__l1_ratio': 0.0, 'clf__solver': 'lbfgs'}",0.2158860258268432,0.7480617560258633,False,0.21375913968854104,0.744907326891468
+knn,{'clf__n_neighbors': 801},0.2158222798715373,0.7546600983807098,False,0.2157423688234871,0.7542955233181214
+bayes_naif,"{'clf__estimator__alpha': 0.1, 'clf__estimator__var_smoothing': 0.3}",0.2058320637694772,0.7557535005540724,False,0.20573320937263814,0.7535289003631749

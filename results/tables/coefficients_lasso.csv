@@ -1,0 +1,32 @@
+,nom,coef,odds_ratio
+comptages__number_inpatient,hospitalisations dans l'année,0.2537647040396821,1.2888685030342812
+fins__sortie_fine,mode de sortie,0.22834442602809954,1.256518028424746
+cat__payer_code_Missing,organisme payeur : non renseigné,0.1603365170612574,1.1739058438752996
+bin__diabetesMed,traitement du diabète prescrit,0.11749714741743873,1.1246784217011043
+fins__diag_1_fin,diagnostic principal,0.10377044455581393,1.1093457693236357
+num__sejour_prec_rehosp30,dernier séjour suivi d'un retour,0.0702937890685537,1.0728233187235086
+fins__specialite_fine,spécialité du médecin,0.06720115517222076,1.069510594125785
+cat__diag_2_Diabetes,deuxième diagnostic : diabète,0.065374593544693,1.0675588501472875
+comptages__number_emergency,passages aux urgences dans l'année,0.06530991664894,1.0674898059876312
+fins__diag_2_fin,deuxième diagnostic,0.05580416235606463,1.0573905865773685
+fins__diag_3_fin,troisième diagnostic,0.0542761907468797,1.0557761574962596
+num__number_diagnoses,nombre de diagnostics,0.04867297415262949,1.0498769576921632
+cat__discharge_disposition_id_Transfer,sortie : transfert,0.042513433000070676,1.0434300726757775
+cat__A1Cresult_None,HbA1c : non mesurée,0.0335699612211731,1.034139790878135
+num__n_changements_dose,nombre de doses modifiées,0.03189498674823719,1.0324090829773744
+num__n_sejours_avant,séjours précédents,0.030695647525206246,1.031171616489327
+cat__metformin_No,metformine : non prescrite,0.03020735182856632,1.0306682227390012
+num__age,âge,0.02945022509750577,1.0298881716127535
+num__n_rehosp30_avant,séjours précédents suivis d'un retour,0.029389118168354614,1.0298252402320085
+num__num_medications,nombre de médicaments,0.026313844095802424,1.0266631100720143
+cat__medical_specialty_Missing,spécialité : non renseignée,0.012339996363724143,1.0124164482672753
+num__num_lab_procedures,nombre d'analyses,0.012299571126815137,1.0123755219197377
+num__visites_annee,total des recours de l'année,0.004235833071842999,1.0042448168929259
+cat__diag_2_Respiratory,deuxième diagnostic : respiratoire,-0.0026695427944122734,0.9973340172663372
+cat__diag_1_Injury,diagnostic principal : blessure,-0.008934289101221566,0.9911055030665631
+num__autre_med_rare,médicament rare du diabète,-0.015078248240063924,0.9850348593432594
+cat__discharge_disposition_id_Home_care,sortie : soins à domicile,-0.01868844935593278,0.9814850969285044
+num__n_meds_diabete,nombre de médicaments du diabète,-0.019626636213513387,0.9805647123235347
+cat__insulin_No,insuline : non prescrite,-0.02655735276647469,0.9737921925577231
+cat__diag_3_Other,troisième diagnostic : autre,-0.0337399482457802,0.9668228959388242
+cat__diag_1_Respiratory,diagnostic principal : respiratoire,-0.05109955795128099,0.9501840674441657

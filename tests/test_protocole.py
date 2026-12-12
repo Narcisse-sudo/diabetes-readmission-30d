@@ -47,7 +47,7 @@ def test_effectifs_apprentissage_et_test(pretraite):
 
 def test_encodage_dans_le_pipeline_de_chaque_modele(pretraite):
     X, _, _ = pretraite
-    for nom, (construire, _) in MODELES.items():
+    for nom, (construire, _, _) in MODELES.items():
         modele = construire(X)
         assert isinstance(modele, Pipeline), nom
         assert modele.steps[0][0] == "prep", nom

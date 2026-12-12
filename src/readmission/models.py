@@ -347,7 +347,7 @@ def lda(X: pd.DataFrame, shrinkage=None) -> Pipeline:
     X : pd.DataFrame
         Données d'apprentissage après ``preprocess``.
     shrinkage : None, "auto" ou float entre 0 et 1, default=None
-        Régularisation de la covariance commune. None : LDA classique.
+        Régularisation de la covariance commune. None : LDA classique, sans régularisation.
         Un réel tire la covariance vers une matrice sphérique. "auto" : valeur de Ledoit-Wolf.
 
     Returns
@@ -358,11 +358,14 @@ def lda(X: pd.DataFrame, shrinkage=None) -> Pipeline:
     Notes
     -----
     Chaque classe suit une loi gaussienne, avec une covariance commune. La frontière entre
-    les classes est donc linéaire. Le solveur ``lsqr`` est celui qui accepte la régularisation.
+    les classes est donc linéaire. Sans régularisation, le solveur ``svd`` évite d'inverser la
+    covariance, qui n'est pas inversible avec nos variables (rang 127 pour 129 colonnes).
+    Avec régularisation, il faut le solveur ``lsqr``.
     """
+    solver = "svd" if shrinkage is None else "lsqr"
     return Pipeline([
         ("prep", build_preprocessor(X)),
-        ("clf", LinearDiscriminantAnalysis(solver="lsqr", shrinkage=shrinkage)),
+        ("clf", LinearDiscriminantAnalysis(solver=solver, shrinkage=shrinkage)),
     ])
 
 

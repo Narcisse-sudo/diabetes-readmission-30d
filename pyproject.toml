@@ -13,6 +13,7 @@ dependencies = [
     "requests",
     "scipy",
     "joblib",
+    "optuna>=5.1.0",
 ]
 
 [dependency-groups]

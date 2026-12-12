@@ -37,3 +37,7 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# Sauvegardes d'avancement de l'entraînement (effacées à la fin du calcul)
+results/models/*/avancement_*.csv
+results/models/*/optuna_*.db

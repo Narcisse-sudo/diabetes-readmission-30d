@@ -25,7 +25,8 @@ from readmission.training import PROCESSED, RESULTS_DIR
 warnings.filterwarnings("ignore", message="Found unknown categories", category=UserWarning)
 
 TABLES = RESULTS_DIR / "tables"
-MODELES = ["logistique", "gradient_boosting"]      # le modèle retenu, puis le point de comparaison
+# Dossier de chaque modèle : le modèle final (une logistique), puis le point de comparaison
+MODELES = {"logistique": "modele_final", "gradient_boosting": "gradient_boosting"}
 C = 10
 N_TIRAGES = 1000
 
@@ -189,7 +190,7 @@ def test_contre_cv(y_test, probas):
             "brier": brier_score_loss(y_test, proba),
             "part_alerte_c10": (proba > seuil_bayes(C)).mean(),
         }
-        lignes += [{"modele": nom, "mesure": mesure, "validation croisée": cv.loc[nom, mesure], "test": valeur}
+        lignes += [{"modele": nom, "mesure": mesure, "validation croisée": cv.loc[MODELES[nom], mesure], "test": valeur}
                    for mesure, valeur in test.items()]
     tableau = pd.DataFrame(lignes)
     tableau["différence"] = tableau["test"] - tableau["validation croisée"]
@@ -221,8 +222,8 @@ if __name__ == "__main__":
     print(f"Test : {len(y_test)} séjours, {groups_test.nunique()} patients")
 
     probas = {}
-    for nom in MODELES:
-        modele = joblib.load(RESULTS_DIR / "models" / nom / f"{nom}_c10.joblib")
+    for nom, dossier in MODELES.items():
+        modele = joblib.load(RESULTS_DIR / "models" / dossier / f"{dossier}_c10.joblib")
         probas[nom] = modele.predict_proba(X_test)[:, 1]
 
     # Règle métier : alerter si au moins une hospitalisation l'année précédente

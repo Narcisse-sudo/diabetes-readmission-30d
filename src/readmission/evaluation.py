@@ -87,33 +87,3 @@ def scorer_cout(c: float):
         Scorer qui renvoie l'opposé du risque, à maximiser.
     """
     return make_scorer(score_func=risque, greater_is_better=False, response_method="predict_proba", c=c)
-
-def regle_un_ecart_type(cv_results: dict) -> int:
-    """Choix du réglage par la règle d'un écart-type, à passer à ``refit`` de ``GridSearchCV``.
-
-    Parameters
-    ----------
-    cv_results : dict
-        Attribut ``cv_results_`` de ``GridSearchCV``, avec le score « risque »
-        en validation et en apprentissage.
-
-    Returns
-    -------
-    int
-        Indice du réglage retenu.
-
-    Notes
-    -----
-    Les réglages dont le risque en validation est à moins d'une erreur standard du
-    meilleur sont jugés équivalents. Parmi eux, on garde celui dont l'écart entre le
-    risque en validation et le risque en apprentissage est le plus petit.
-    """
-    risque_cv = -np.asarray(cv_results["mean_test_risque"])
-    risque_train = -np.asarray(cv_results["mean_train_risque"])
-    n_plis = sum(1 for cle in cv_results if cle.startswith("split") and cle.endswith("_test_risque"))
-    erreur_std = np.asarray(cv_results["std_test_risque"]) / np.sqrt(n_plis)
-
-    meilleur = np.argmin(risque_cv)
-    candidats = np.flatnonzero(risque_cv <= risque_cv[meilleur] + erreur_std[meilleur])
-    ecart = risque_cv[candidats] - risque_train[candidats]
-    return int(candidats[np.argmin(ecart)])

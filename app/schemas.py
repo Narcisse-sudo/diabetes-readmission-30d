@@ -70,7 +70,7 @@ class Sejour(BaseModel):
         if code == "":
             return code
         if not CODE_CIM9.fullmatch(code):
-            raise ValueError("Code CIM-9 attendu, par exemple 428, 250.13 ou V57")
+            raise ValueError("Ce diagnostic n'est pas un code CIM-9. Un code ressemble à 428, 250.13 ou V57.")
         # La base écrit 38 et non 038
         return code if code[0] in "VE" else re.sub(r"^0+(?=\d)", "", code)
 
@@ -79,16 +79,15 @@ class Sejour(BaseModel):
     def medicaments_connus(cls, medicaments):
         for nom, dose in medicaments.items():
             if nom not in MEDICAMENTS or dose not in DOSES:
-                raise ValueError(f"Médicament ou dose inconnus : {nom}, {dose}")
+                raise ValueError(f"Médicament ou dose inconnu : {nom}, {dose}")
         return medicaments
 
     @model_validator(mode="after")
     def historique_coherent(self):
         if self.n_rehosp30_avant > self.n_sejours_avant:
-            raise ValueError("Il ne peut pas y avoir plus de retours à moins de 30 jours que de séjours précédents")
+            raise ValueError("Le patient ne peut pas avoir plus de retours que de séjours.")
         if self.sejour_prec_rehosp30 and self.n_rehosp30_avant == 0:
-            raise ValueError("Si le dernier séjour a été suivi d'un retour à moins de 30 jours, "
-                             "le nombre de ces retours vaut au moins 1")
+            raise ValueError("Le dernier séjour a été suivi d'un retour : il faut donc compter au moins un retour.")
         return self
 
 
@@ -109,7 +108,7 @@ class Effet(BaseModel):
     """Effet d'un groupe d'informations par rapport au séjour type."""
 
     groupe: str
-    odds_ratio: float = Field(gt=0, description="Nombre qui multiplie la cote du séjour type. 1 : aucun effet")
+    odds_ratio: float = Field(gt=0, description="Nombre qui multiplie la cote du séjour type. Il vaut 1 s'il n'y a pas d'effet.")
 
 
 class Prediction(BaseModel):

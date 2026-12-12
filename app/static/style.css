@@ -122,7 +122,7 @@ figcaption { margin-top: 12px; color: var(--gris); font-size: .9rem; }
 
 /* Méthode */
 .page.texte > p { color: var(--encre); }
-.page .avertissement { padding: 12px 16px; border-left: 4px solid var(--orange); border-radius: 0 8px 8px 0; background: var(--orange-clair); }
+.page.texte math { max-width: 760px; margin: 0 0 12px; font-size: 1.25rem; }
 
 @media (max-width: 960px) {
   .colonnes { grid-template-columns: minmax(0, 1fr); }

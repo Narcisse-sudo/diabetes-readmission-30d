@@ -5,7 +5,8 @@ const TAUX_MOYEN = 0.114;      // part de réhospitalisations à 30 jours dans l
 const NOMS_MODELES = {
   gradient_boosting: "Gradient boosting",
   random_forest: "Forêt aléatoire",
-  logistique: "Régression logistique",
+  logistique: "Logistique ridge (129 colonnes)",
+  modele_final: "Logistique elastic-net (31 colonnes)",
   knn: "k plus proches voisins",
   bayes_naif: "Bayes naïf",
   lda: "Analyse discriminante linéaire",
@@ -140,7 +141,7 @@ async function evaluer() {
     afficherDecision();
   } catch {
     if (appel === numeroAppel) {
-      afficherErreur("Le calcul a échoué. Vérifiez que l'application est lancée, puis réessayez.");
+      afficherErreur("Le calcul n'a pas pu se faire. Vérifiez que l'application est bien lancée, puis réessayez.");
     }
   }
 }
@@ -169,7 +170,9 @@ function afficherDecision() {
   const position = alerte ? "au-dessus" : "en dessous";
   $("decision").replaceChildren(titre, `Le risque est ${position} du seuil de ${pourcent(seuil)}.`);
   $("cout-valeur").textContent = c;
-  $("seuil").textContent = `Seuil d'alerte : 1 / (1 + ${c}) = ${pourcent(seuil)}, le trait noir sur l'échelle.`;
+  $("seuil").innerHTML = "Le seuil d'alerte est "
+    + `<math><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mn>${c}</mn></mrow></mfrac></math>`
+    + ` = ${pourcent(seuil)}. C'est le trait noir sur l'échelle.`;
   if ($("erreur").hidden) {
     $("resume").textContent = `${pourcent(probabilite)}, ${titre.textContent.toLowerCase()}. Voir le détail`;
   }
@@ -197,8 +200,8 @@ function afficherEffets({ probabilite: p, probabilite_type: pType, effets }) {
   }));
   const cote = (x) => x / (1 - x);
   const produit = effets.reduce((total, e) => total * e.odds_ratio, 1);
-  $("calcul").textContent = `Cote du séjour type ${nombre(cote(pType), 3)} × ${nombre(produit, 2)} `
-    + `= ${nombre(cote(p), 3)}, soit un risque de ${pourcent(p)}.`;
+  $("calcul").textContent = `La cote du séjour type est de ${nombre(cote(pType), 3)}. Multipliée par ${nombre(produit, 2)}, `
+    + `elle donne ${nombre(cote(p), 3)}, donc un risque de ${pourcent(p)}.`;
 }
 
 
@@ -247,7 +250,7 @@ async function afficherResultats() {
   const lignesModeles = modeles.map((m) => ({
     valeurs: [NOMS_MODELES[m.modele], nombre(m.risque_c10, 3), nombre(m.roc_auc, 3), nombre(m.brier, 4),
               pourcent(m.part_alerte_c10, 0)],
-    classe: m.modele === "logistique" ? "retenu" : "",
+    classe: m.modele === "modele_final" ? "retenu" : "",
   }));
   lignesModeles.push({ valeurs: ["Règle métier", nombre(regle_metier, 3), "", "", ""] });
   remplirTable($("table-modeles"), ["Modèle", "Risque", "AUC", "Score de Brier", "Séjours en alerte"], lignesModeles);

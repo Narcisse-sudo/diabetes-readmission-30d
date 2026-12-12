@@ -14,7 +14,7 @@ RUN uv sync --locked --no-default-groups --group app
 COPY app ./app
 COPY results/tables ./results/tables
 COPY results/figures ./results/figures
-COPY results/models/logistique ./results/models/logistique
+COPY results/models/modele_final ./results/models/modele_final
 
 RUN useradd --no-create-home application
 USER application

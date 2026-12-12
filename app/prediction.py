@@ -14,7 +14,7 @@ from readmission.training import RESULTS_DIR
 
 warnings.filterwarnings("ignore", message="Found unknown categories", category=UserWarning)
 
-MODELE = joblib.load(RESULTS_DIR / "models" / "logistique" / "logistique_c10.joblib")
+MODELE = joblib.load(RESULTS_DIR / "models" / "modele_final" / "modele_final_c10.joblib")
 
 # Champs du formulaire regroupés pour expliquer la prédiction
 GROUPES = {

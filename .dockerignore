@@ -5,4 +5,4 @@ data
 notebooks
 tests
 results/models/*
-!results/models/logistique
+!results/models/modele_final

@@ -53,7 +53,8 @@ def prediction(sejour: Annotated[Sejour, Body(examples=[SEJOUR_TYPE.model_dump()
 
 @app.get("/api/resultats")
 def resultats() -> Resultats:
-    """Mesures des six modèles en validation croisée, puis de la logistique et du boosting sur le test."""
+    """Mesures des six modèles et du modèle final en validation croisée, puis sur le test pour la
+    logistique retenue et le boosting."""
     modeles = pd.read_csv(TABLES / "mesures_modeles.csv", index_col=0)
     regle = pd.read_csv(TABLES / "risque_par_pli.csv", index_col=0).loc["moyenne", "regle_metier"]
     return Resultats(

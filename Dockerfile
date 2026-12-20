@@ -20,4 +20,5 @@ RUN useradd --no-create-home application
 USER application
 
 EXPOSE 8000
-CMD [".venv/bin/uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# L'hébergeur donne son port dans PORT. Sans lui, l'application est sur le port 8000
+CMD ["sh", "-c", "exec .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

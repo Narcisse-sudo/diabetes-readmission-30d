@@ -1,0 +1,36 @@
+name: Tests et image Docker
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install uv
+      - run: uv sync --locked
+      - run: uv run pytest
+
+  application:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t rehospitalisation .
+      - name: Lancer l'application et vérifier qu'elle répond
+        run: |
+          docker run -d --name application -e PORT=10000 -p 10000:10000 rehospitalisation
+          for i in $(seq 30); do
+            curl -sf http://localhost:10000/api/sante && exit 0
+            sleep 2
+          done
+          docker logs application
+          exit 1

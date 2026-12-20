@@ -4,7 +4,7 @@
 
 Quand un patient diabétique sort de l'hôpital, peut-on prévoir s'il y reviendra dans les 30 jours ? Nous avons comparé six modèles sur 99 340 séjours et retenu une régression logistique, qu'un médecin peut lire. Elle retrouve 74 % des réhospitalisés sur des patients qu'elle n'a jamais vus. En contrepartie, elle met en alerte 52 % des séjours.
 
-Projet de l'UE Machine Learning (C. Ambroise), M2 DSAF, par Narcisse DALKO et Safa AGOURAM.
+Projet de l'UE Machine Learning (C. Ambroise), M2 DS, par Narcisse DALKO et Safa AGOURAM.
 
 ## Résultats
 
